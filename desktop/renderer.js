@@ -10,8 +10,8 @@
   const pageTime = 8000;
   const pet = byId('pet-motion');
   const motions = {
-    thinking: '思考', juggling: '抛接方块', debugger: '拿放大镜', building: '敲锤子',
-    carrying: '搬箱子', typing: '敲键盘', sleeping: '趴下睡觉'
+    thinking: '思考', confused: '疑惑地左右看', debugger: '拿放大镜',
+    building: '敲锤子', typing: '敲键盘', sleeping: '趴下睡觉'
   };
   let frame;
   let page = 0;

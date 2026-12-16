@@ -63,7 +63,7 @@ function petMotion(previous, rows) {
   if (resumed('approval')) return 'building';
   if (resumed('input')) return 'typing';
   if (stopped('approval') || stopped('input')) return 'debugger';
-  if (stopped('ready')) return 'carrying';
+  if (stopped('ready')) return 'typing';
 
   const started = active.some(t => {
     const prior = before.get(t.key);
@@ -71,7 +71,7 @@ function petMotion(previous, rows) {
   });
   // A disappeared row or a lost signal isn't evidence that a result arrived.
   const changedCount = previous?.rows.filter(t => t.status === 'running').length !== active.length;
-  if (started || changedCount || !previous?.pet) return active.length > 1 ? 'juggling' : 'thinking';
+  if (started || changedCount || !previous?.pet) return active.length > 1 ? 'confused' : 'thinking';
   return previous.pet;
 }
 

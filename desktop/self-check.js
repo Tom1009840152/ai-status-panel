@@ -104,9 +104,9 @@ async function verify(dir) {
     })()`);
     report.pets = [];
     for (const [left, right, motion] of [
-      ['running', 'ready', 'thinking'], ['running', 'running', 'juggling'],
+      ['running', 'ready', 'thinking'], ['running', 'running', 'confused'],
       ['running', 'approval', 'debugger'], ['running', 'running', 'building'],
-      ['ready', 'running', 'carrying'], ['ready', 'input', 'sleeping'],
+      ['ready', 'running', 'typing'], ['ready', 'input', 'sleeping'],
       ['ready', 'running', 'typing'], ['ready', 'ready', 'sleeping']
     ]) {
       const rows = example.rows.map((row, i) => {
@@ -119,7 +119,8 @@ async function verify(dir) {
       const initial = await wc.capturePage(box);
       ensure(!initial.isEmpty(), 'pet capture');
       let changed = false;
-      for (const ms of [320, 480, 620]) {
+      // Working Confused can hold the same pose across its loop boundary.
+      for (const ms of [320, 480, 620, 1000]) {
         await delay(ms);
         const later = await wc.capturePage(box);
         if (!later.isEmpty() && !initial.toBitmap().equals(later.toBitmap())) {
@@ -190,7 +191,7 @@ async function verify(dir) {
     await verifyQuotas(first.quotas, ['green', 'yellow', 'red', 'green']);
     const actual = await inspect();
     ensure(actual.size[0] === realBounds.width && actual.size[1] === realBounds.height &&
-      actual.noOverlap && actual.count === 6 && actual.petLoaded && actual.pet === 'juggling', 'actual work area');
+      actual.noOverlap && actual.count === 6 && actual.petLoaded && actual.pet === 'confused', 'actual work area');
     await capture('desktop');
     const quotaBounds = await exec(`(() => {
       const box = document.querySelector('#quotas').getBoundingClientRect();
@@ -220,6 +221,7 @@ async function verify(dir) {
     await send(sample(6, { ...prefs, clay: true }));
     const full = await inspect();
     report.layouts.push(full);
+    await delay(1250); // Capture the question mark in the six-task example.
     await capture('six');
     ensure(full.safe && full.inert && full.noOverlap && full.petLoaded && full.count === 6 && !full.empty &&
       full.size[0] === 400 && full.size[1] === 1280, 'six rows ' + JSON.stringify(full));

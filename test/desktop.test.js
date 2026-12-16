@@ -51,10 +51,10 @@ test('桌宠按预览中的八次任务变化切换，后续相同采样保持�
   let last;
   for (const [a, b, expected] of [
     ['running', 'ready', 'thinking'],
-    ['running', 'running', 'juggling'],
+    ['running', 'running', 'confused'],
     ['running', 'approval', 'debugger'],
     ['running', 'running', 'building'],
-    ['ready', 'running', 'carrying'],
+    ['ready', 'running', 'typing'],
     ['ready', 'input', 'sleeping'],
     ['ready', 'running', 'typing'],
     ['ready', 'ready', 'sleeping']
@@ -83,14 +83,26 @@ test('所有页共同决定动作，查看清除、失败、任务消失都不�
   const seventh = scene(null, ...page, 'running');
   assert.equal(seventh.pet, 'thinking');
   const two = scene(seventh, ...page, 'running', 'running');
-  assert.equal(two.pet, 'juggling');
+  assert.equal(two.pet, 'confused');
   assert.equal(scene(two, ...page, 'running', 'input').pet, 'debugger');
-  assert.equal(scene(two, ...page, 'running', 'ready').pet, 'carrying');
+  assert.equal(scene(two, ...page, 'running', 'ready').pet, 'typing');
   assert.equal(scene(two, ...page, 'running', 'failed').pet, 'thinking');
   assert.equal(scene(two, ...page, 'running').pet, 'thinking');
   const typing = scene(scene(null, 'ready', 'input'), 'ready', 'running');
   assert.equal(petMotion(typing, [typing.rows[1]]), 'typing');
   assert.equal(petMotion(typing, [{ ...typing.rows[1], startedAt: 125 }]), 'thinking');
+});
+
+test('又有任务开始时左右看，一项先完成时即使还有多项并行也敲键盘，全部结束后睡觉', () => {
+  const one = scene(null, 'running');
+  const two = scene(one, 'running', 'running');
+  assert.equal(two.pet, 'confused');
+  const three = scene(two, 'running', 'running', 'running');
+  const firstDone = scene(three, 'ready', 'running', 'running');
+  assert.equal(firstDone.pet, 'typing');
+  const more = scene(firstDone, 'ready', 'running', 'running', 'running');
+  assert.equal(more.pet, 'confused');
+  assert.equal(scene(more, 'ready', 'ready', 'ready', 'ready').pet, 'sleeping');
 });
 
 test('同一采样有多个变化时按恢复授权、恢复输入、等待、完成、启动的顺序选择', () => {
@@ -102,7 +114,7 @@ test('同一采样有多个变化时按恢复授权、恢复输入、等待、�
   after[1] = 'input';
   assert.equal(scene(before, ...after).pet, 'debugger');
   after[2] = 'running';
-  assert.equal(scene(before, ...after).pet, 'carrying');
+  assert.equal(scene(before, ...after).pet, 'typing');
 });
 
 test('传给窗口的字段受限，状态变化不打乱开始时间', () => {
