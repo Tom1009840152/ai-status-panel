@@ -14,7 +14,7 @@ function resolve(turn, id, at) {
 
 function currentWait(asks) {
   const all = [...asks.values()];
-  return all.find(a => a.kind === 'input') || all[0];
+  return all.find(a => a.kind === 'approval') || all[0];
 }
 
 function codexEvent(state, entry) {

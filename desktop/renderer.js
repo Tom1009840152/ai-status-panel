@@ -10,7 +10,7 @@
   const pageTime = 8000;
   const pet = byId('pet-motion');
   const motions = {
-    thinking: '思考', rocket: '火箭起飞', debugger: '拿放大镜',
+    thinking: '思考', rocket: '火箭起飞', security: '待授权，举盾提醒', confused: '待输入，问号提醒',
     building: '敲锤子', typing: '敲键盘', trophy: '举杯庆祝', sleeping: '趴下睡觉'
   };
   let frame;
@@ -54,7 +54,7 @@
     // restart it and prevent longer animations from completing a cycle.
     if (!Object.hasOwn(motions, motion) || pet.dataset.motion === motion) return;
     pet.dataset.motion = motion;
-    const file = ['sleeping', 'trophy', 'rocket'].includes(motion) ? motion : 'working-' + motion;
+    const file = ['thinking', 'building', 'typing'].includes(motion) ? 'working-' + motion : motion;
     pet.src = '../third_party/clawd-pet/clawd-' + file + '.svg';
   }
 

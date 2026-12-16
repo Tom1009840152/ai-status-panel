@@ -48,7 +48,7 @@ test('只有匹配当前轮次且有结果的完成事件才显示待查看，�
   assert.equal(s.turn.phase, 'failed');
 });
 
-test('授权与异步提问共存时优先显示提问，只消除已回复的请求', () => {
+test('Codex 同一轮授权优先于异步提问，只消除已回复的请求', () => {
   const s = begin();
   send(s, 1, 'exec_approval_request', { call_id: 'p' });
   send(s, 2, 'item_completed', { item: { type: 'AgentMessage', id: 'q', questions: [{}, {}] } });
@@ -56,12 +56,12 @@ test('授权与异步提问共存时优先显示提问，只消除已回复的�
     '<send_user_message_question_reply>' + JSON.stringify([{ questionItemId:
       JSON.stringify(['request_user_input_async', 'q', i]) }]) + '</send_user_message_question_reply>' }] } });
   send(s, 3, 'item_completed', reply(1));
-  assert.deepEqual(visibleState(s.turn, ts(3)), { status: 'input', since: ts(2) });
-  send(s, 4, 'item_completed', reply(0));
+  assert.deepEqual(visibleState(s.turn, ts(3)), { status: 'approval', since: ts(1) });
+  send(s, 4, 'exec_command_begin', { call_id: 'other' });
   assert.equal(visibleState(s.turn, ts(4)).status, 'approval');
-  send(s, 5, 'exec_command_begin', { call_id: 'other' });
-  assert.equal(visibleState(s.turn, ts(5)).status, 'approval');
-  send(s, 6, 'exec_command_begin', { call_id: 'p' });
+  send(s, 5, 'exec_command_begin', { call_id: 'p' });
+  assert.deepEqual(visibleState(s.turn, ts(5)), { status: 'input', since: ts(2) });
+  send(s, 6, 'item_completed', reply(0));
   assert.deepEqual(visibleState(s.turn, ts(6)), { status: 'running', since: ts(6) });
 });
 
@@ -174,6 +174,20 @@ test('Claude 明确提问在聚焦后仍保留，普通 blocked 摘要只提示�
   assert.equal(row.status, 'input');
   assert.ok(!row.viewed);
   assert.equal(inspect({ ...session, postTurnSummary: { status_category: 'blocked' } }, req, null, ts(11)).status, 'ready');
+});
+
+test('Claude 同一会话先提问再申请授权，授权处理完后仍保留原问题', () => {
+  const req = new Requests();
+  const line = (n, s) => '2026-12-01 12:00:0' + n + '.4 [info] ' + s;
+  const start = parseLogLine(line(0, 'Sending message to session local_abc')).at;
+  req.line(line(1, 'Emitted tool permission request aaa for AskUserQuestion in session local_abc'));
+  req.line(line(2, 'Emitted tool permission request bbb for Edit in session local_abc'));
+  assert.equal(req.find('local_abc', start).kind, 'approval');
+  req.line(line(3, 'Received permission response for bbb'));
+  assert.equal(req.find('local_abc', start).kind, 'input');
+  assert.equal(req.find('local_abc', start).at, start + 1000);
+  req.line(line(4, 'Received permission response for aaa'));
+  assert.equal(req.find('local_abc', start), undefined);
 });
 
 test('Claude 日志将两个并发请求分别匹配回复和撤回，毫秒按实际位数解析', () => {

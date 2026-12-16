@@ -106,9 +106,10 @@ async function verify(dir) {
     report.afterTrophy = [];
     for (const [left, right, motion, after] of [
       ['running', 'ready', 'thinking'], ['running', 'running', 'rocket', 'typing'],
-      ['running', 'approval', 'debugger'], ['running', 'running', 'building'],
-      ['ready', 'running', 'trophy', 'typing'], ['ready', 'input', 'sleeping'],
-      ['ready', 'running', 'typing'], ['ready', 'ready', 'trophy', 'sleeping']
+      ['running', 'approval', 'security'], ['running', 'running', 'building'],
+      ['ready', 'running', 'trophy', 'typing'], ['ready', 'input', 'confused'],
+      ['ready', 'running', 'typing'], ['ready', 'ready', 'trophy', 'sleeping'],
+      ['ready', 'ready', 'sleeping']
     ]) {
       const rows = example.rows.map((row, i) => {
         const status = i ? right : left;
@@ -206,7 +207,7 @@ async function verify(dir) {
     await verifyQuotas(first.quotas, ['green', 'yellow', 'red', 'green']);
     const actual = await inspect();
     ensure(actual.size[0] === realBounds.width && actual.size[1] === realBounds.height &&
-      actual.noOverlap && actual.count === 6 && actual.petLoaded && actual.pet === 'typing', 'actual work area');
+      actual.noOverlap && actual.count === 6 && actual.petLoaded && actual.pet === 'security', 'actual work area');
     await capture('desktop');
     const quotaBounds = await exec(`(() => {
       const box = document.querySelector('#quotas').getBoundingClientRect();
@@ -233,15 +234,24 @@ async function verify(dir) {
       win.setContentSize(realBounds.width, realBounds.height);
       wc.setZoomFactor(scale);
     }
-    const parallel = sample(6, { ...prefs, clay: true });
-    await send({ ...parallel, rows: parallel.rows.slice(0, 5) });
-    await send(parallel);
+    const waiting = sample(6, { ...prefs, clay: true });
+    await send(waiting);
     const full = await inspect();
     report.layouts.push(full);
     await delay(520);
     await capture('six');
     ensure(full.safe && full.inert && full.noOverlap && full.petLoaded && full.count === 6 && !full.empty &&
-      full.pet === 'rocket' && full.size[0] === 400 && full.size[1] === 1280, 'six rows ' + JSON.stringify(full));
+      full.pet === 'security' && full.size[0] === 400 && full.size[1] === 1280, 'six rows ' + JSON.stringify(full));
+    const resume = status => send({ ...display.last, rows: display.last.rows.map(row => row.status === status
+      ? { ...row, status: 'running', label: statusNames.running, statusAt: Date.now() } : row) });
+    await resume('approval');
+    const question = await inspect();
+    ensure(question.pet === 'confused' && question.petLoaded && question.noOverlap, 'question after approval');
+    await capture('six-input');
+    await resume('input');
+    const answered = await inspect();
+    ensure(answered.pet === 'typing' && answered.petLoaded, 'all requests answered');
+    report.waitSequence = [full.pet, question.pet, answered.pet];
     await send(sample(0, prefs));
     const empty = await inspect();
     ensure(empty.count === 0 && empty.empty && empty.petTop === full.petTop &&
@@ -266,13 +276,18 @@ async function verify(dir) {
       const narrow = await inspect();
       report.layouts.push(narrow);
       await capture('compact-' + width);
-      ensure(narrow.noOverlap && narrow.petLoaded && narrow.count === 6 && narrow.size[0] === width, 'compact ' + JSON.stringify(narrow));
+      ensure(narrow.noOverlap && narrow.petLoaded && narrow.pet === 'security' && narrow.count === 6 &&
+        narrow.size[0] === width, 'compact ' + JSON.stringify(narrow));
     }
     const overflow = sample(7, prefs);
+    // The only approval is on page two, while page one contains a question.
+    Object.assign(overflow.rows[4], { status: 'running', label: statusNames.running });
+    Object.assign(overflow.rows[6], { status: 'approval', label: statusNames.approval });
     await send({ ...overflow, rows: overflow.rows.slice(0, 6) });
+    ensure((await inspect()).pet === 'confused', 'question before second page');
     await send(overflow);
     const pageOne = await inspect();
-    ensure(pageOne.page === '1 / 2' && pageOne.noOverlap && pageOne.pet === 'rocket', 'overflow page 1');
+    ensure(pageOne.page === '1 / 2' && pageOne.noOverlap && pageOne.pet === 'security', 'overflow page 1');
     await delay(8900);
     let page = await inspect();
     if (page.page === '1 / 2') { await delay(400); page = await inspect(); }
@@ -281,7 +296,8 @@ async function verify(dir) {
     const hidden = sample(2, prefs);
     hidden.rows.splice(0, 1);
     await send(hidden);
-    ensure((await inspect()).statuses.join() === 'input', 'selective removal');
+    const onlyInput = await inspect();
+    ensure(onlyInput.statuses.join() === 'input' && onlyInput.pet === 'confused', 'selective removal');
     report.singleRemoval = true;
     const disconnected = sample(0, prefs);
     disconnected.codex = disconnected.claude = 'unavailable';

@@ -58,12 +58,10 @@ function petTransition(previous, rows) {
 
   const before = new Map(previous.rows.map(t => [t.key, t]));
   const resumed = status => active.some(t => before.get(t.key)?.status === status);
-  const stopped = status => rows.some(t => t.status === status && before.get(t.key)?.status === 'running');
 
   // Resuming a wait is more specific than starting another concurrent task.
   if (resumed('approval')) return 'building';
   if (resumed('input')) return 'typing';
-  if (stopped('approval') || stopped('input')) return 'debugger';
 
   // One turn must still be running when a new one joins it. A cold start,
   // a missing task, or recovery from an unknown state isn't a launch.
@@ -77,12 +75,14 @@ function petTransition(previous, rows) {
       (prior.status !== 'running' && prior.status !== 'unknown');
   });
   if (continuing && started) return 'rocket';
+  // A request can disappear without its task resuming (cancellation or removal).
+  if (previous.pet === 'security' || previous.pet === 'confused') return baseline;
   if (started || previous.rows.filter(t => t.status === 'running').length !== active.length) return baseline;
   return null;
 }
 
-// Rocket and Trophy share one timer, so a superseded launch can never
-// cut a celebration short. Expiry always uses the most recent rows.
+// The two timed motions share one timer. A pending request cancels it,
+// and stays visible until the latest snapshot has no such requests.
 function petDisplay(publish) {
   let last, timer;
   let pending = new Set();
@@ -109,7 +109,9 @@ function petDisplay(publish) {
     }
     pending = unfinished;
     let motion = null;
-    if (completed) motion = 'trophy';
+    if (next.rows.some(t => t.status === 'approval')) motion = 'security';
+    else if (next.rows.some(t => t.status === 'input')) motion = 'confused';
+    else if (completed) motion = 'trophy';
     else if (last?.pet !== 'trophy') motion = petTransition(last, next.rows);
     if (motion) {
       clearTimeout(timer);
