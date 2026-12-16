@@ -1,0 +1,2 @@
+# Keep the printable template intact when checking out on Windows.
+*.pdf binary

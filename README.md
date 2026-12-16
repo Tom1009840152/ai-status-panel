@@ -1,0 +1,186 @@
+# AI 桌面状态屏
+
+<img align="right" src="./docs/panel-pet-preview.png" width="174" alt="模拟数据截图，六个任务按时间排列，底部显示两行剩余额度和抛接方块的 Clawd">
+
+**Windows x64 · v0.4.0**　[界面大图](./docs/panel-pet-preview.png) · [开源项目与致谢](#开源项目与致谢) · [开发与验证](#开发与验证)
+
+同时在 Codex 和 Claude Code 里跑几个任务时，扫一眼屏幕边上的小窗口，就能看到哪些任务还在运行、哪些需要你回复或授权、哪些结果已经可以查看。
+
+面板静音、默认置顶，适合放在主屏一侧或 400 × 1280 的竖向副屏上。它只展示状态。回复、授权和查看结果都在原应用完成。
+
+## 快速开始
+
+### 使用 Windows 便携版
+
+1. 完整解压 `AI-Status-Panel-0.4.0-win-x64.zip`，保留整个 `AI-Status-Panel` 文件夹。
+2. 双击其中的 `AI-Status-Panel.exe`。便携版已带运行环境，无需另装 Node.js、填写 API 密钥或配置钩子。
+3. 在 **Codex 桌面版** 或 **Claude 桌面版的 Code 会话** 里发起本机任务。面板约每秒检查一次本地记录。
+
+两个客户端可以单独使用。当前范围不含网页版、独立命令行会话、Claude 普通聊天、WSL 和 SSH。
+
+### 从源码启动
+
+在 Windows x64 上安装 Node.js 24 或更高版本及 npm。在项目根目录打开 PowerShell，运行以下命令即可构建并打开桌面窗口。
+
+```powershell
+npm.cmd run desktop
+```
+
+项目没有需要单独安装的 npm 依赖。首次构建可能需要联网下载 Electron。`npm.cmd start` 启动的是终端监视器。
+
+<br clear="right">
+
+## 日常使用
+
+- **移动窗口**　拖动顶部黑色时钟条。窗口按 5∶16 的比例适应可用高度，记住上次位置。使用副屏时，先在 Windows 显示设置里选择「扩展」。
+- **托盘操作**　左键单击托盘图标显示窗口，右键可切换置顶、匿名显示和陶土橙桌宠，也可选「移回主屏」。再次启动会显示已有窗口。
+- **退出**　选择托盘里的「退出状态屏」，或在窗口获得焦点时按 `Esc`、`Ctrl+Q` 或 `Alt+F4`。
+
+### 任务与提醒
+
+任务按开始时间从上到下排列，状态变化不会把行移到顶部。每页最多六条，超过六条时每八秒换页。右侧时长表示**进入当前状态后经过的时间**。
+
+| 面板状态 | 含义与处理 |
+| --- | --- |
+| 进行中 | 原应用还在处理本轮任务。 |
+| 待输入 | 检测到明确的提问。回到对应会话回复，单纯打开窗口不会清除。 |
+| 待授权 | 有权限请求等待决定。请在原应用中处理。 |
+| 待查看 | 本轮已有结果。面板收到该会话的已读证据后自动撤下这一条。 |
+| 已中断 / 出错 | 原应用明确报告本轮中断或失败。回到会话核对原因。 |
+| 未知 | 可用记录不足、来源读取失败，或任务已一小时没有可确认的活动。 |
+
+**为什么看过了还显示「待查看」？** 面板要确认你查看了对应会话。Codex 使用本轮已读回执和同一账号的未读记录，Claude Code 使用晚于本轮结束的会话聚焦时间。仅切回应用可能没有产生新记录。缺少证据时会保留提醒，不会按倒计时清除。
+
+<details>
+<summary>查看 Codex 快速已读的判定规则</summary>
+
+若你在两次采样之间就查看了结果，面板可能从未看到未读标记。这时需在同一账号下连续两次确认本轮已发布、回执版本一致、未读字段为空，且全局未读列表均不含该会话。后续若再收到本轮未读信号，面板会恢复提醒。开始新一轮后，旧结果也不会继续占用这一行。
+
+</details>
+
+### 剩余额度
+
+底部两行分别对应 Codex 和 Claude，每行左侧是 5 小时窗口，右侧是本周窗口。显示的是**剩余百分比**。例如，Claude 显示本周已用 51%，面板就显示剩余 49%。
+
+| 显示 | 含义 |
+| --- | --- |
+| 绿色 / 黄色 / 红色 | 剩余量大于 50% 为绿色，20% 到 50%（含两端）为黄色，低于 20% 为红色。 |
+| `∞` | Codex 有有效周额度，且明确没有单独的 5 小时窗口。仍受周额度约束。 |
+| `—` 和灰色虚线 | 缺少有效读数或读数已过期。额度用尽会明确显示 `0%`。 |
+| 斜纹和「待更新」 | 距离上次采样已满 30 分钟。 |
+
+每秒检查的是本地文件。客户端写入新样本后，面板才会更新读数，不会每秒向服务商请求额度。到达已知重置时间或样本达到对应窗口时长后，该项会暂时隐藏，直到读到新样本。Claude 长时间未更新时，可尝试打开一次 Claude 的系统托盘菜单。
+
+### 桌宠动作
+
+Clawd 根据**所有页面**的任务变化切换动作。比如两个任务并行时，一项转为待授权，Clawd 会拿起放大镜。如果只剩这项等待授权的任务，它就趴下睡觉。
+
+| 本次采样观察到的变化 | 动作（点击查看原图） |
+| --- | --- |
+| 没有任务进行中，包括空列表、全部待查看或都在等你处理 | [趴下睡觉](./third_party/clawd-pet/clawd-sleeping.svg) |
+| 待授权的任务恢复运行 | [敲锤子](./third_party/clawd-pet/clawd-working-building.svg) |
+| 待输入的任务恢复运行 | [敲键盘](./third_party/clawd-pet/clawd-working-typing.svg) |
+| 一项转为待授权或待输入，另有任务在运行 | [拿放大镜](./third_party/clawd-pet/clawd-working-debugger.svg) |
+| 一项转为待查看，另有任务在运行 | [搬箱子](./third_party/clawd-pet/clawd-working-carrying.svg) |
+| 新任务开始或运行数量变化后，有多项任务并行 | [抛接方块](./third_party/clawd-pet/clawd-working-juggling.svg) |
+| 新任务开始或运行数量变化后，只有一项任务在运行 | [思考](./third_party/clawd-pet/clawd-working-thinking.svg) |
+
+多种变化同时出现时，按表格从上到下取第一个匹配项。状态稳定时持续播放当前动作，翻页和刷新额度不会重播。动作只表示任务状态变化，无法据此判断模型正在编译还是调试。动图随程序离线提供，每次只加载当前动作。关闭「陶土橙桌宠」可切换为灰度，图片加载失败时会显示静态桌宠。
+
+## 开源项目与致谢
+
+感谢下列开源项目的作者和维护者。便携版已包含所需的解析代码、动图和运行环境，无需单独下载这些项目。
+
+### 直接复用的代码与素材
+
+| 项目与固定版本 | 在本项目中的用途 | 作者与许可 |
+| --- | --- | --- |
+| [Ttokttok Pet](https://github.com/hyukjunlim/ttokttok-pet/tree/7d94a71a465c183d6d7e4a96cbd51c00d3def109) · `7d94a71` | [src/parsers.js](./src/parsers.js) 改编了上游 [rollout.js](https://github.com/hyukjunlim/ttokttok-pet/blob/7d94a71a465c183d6d7e4a96cbd51c00d3def109/src/rollout.js) 的 Codex 轮次标识、结构化提问回复解析，以及 [sessions.js](https://github.com/hyukjunlim/ttokttok-pet/blob/7d94a71a465c183d6d7e4a96cbd51c00d3def109/src/sessions.js) 的 Claude 主日志事件解析。修正了不足三位的小数秒处理。 | © 2026 hyukjunlim · [MIT 原文](./third_party/ttokttok-pet/LICENSE) |
+| [Clawd Pets](https://github.com/abderrahimghazali/clawd-pet/tree/b208f0c04a4084a17f4e5f5adf5198a752be0b36/public/pets) · `b208f0c` | 从[动画库](https://clawd-pet.vercel.app/)选用六张工作动图和一张睡觉动图。七张原版 SVG 保存在 [third_party/clawd-pet](./third_party/clawd-pet/)。 | © 2026 Abderrahim GHAZALI · [MIT 原文](./third_party/clawd-pet/LICENSE) |
+
+本项目实现了桌面会话筛选、只读采集、已读判断、额度换算、界面布局和动作切换规则。两份上游许可及版权声明随便携版保存在 `resources/app/third_party/` 下各自的项目目录里。
+
+### 运行环境与底层组件
+
+| 项目 | 用途 | 许可与说明 |
+| --- | --- | --- |
+| [Electron 40.8.0](https://releases.electronjs.org/release/v40.8.0) | 创建 Windows 桌面窗口、托盘、隔离的渲染环境和进程通信通道 | [MIT](https://github.com/electron/electron/blob/v40.8.0/LICENSE) |
+| [Node.js 24.14.0](https://github.com/nodejs/node/tree/v24.14.0) | Electron 内置的主进程和采集进程运行环境。源码命令行工具也使用 Node.js 内置模块 | [MIT 及所含组件声明](https://github.com/nodejs/node/blob/v24.14.0/LICENSE) |
+| [Chromium](https://www.chromium.org/) 和 [V8](https://v8.dev/) | 由 Electron 提供，分别负责界面渲染和 JavaScript 执行 | 主体代码采用 BSD 三条款许可，详见 [Chromium](https://github.com/chromium/chromium/blob/144.0.7559.236/LICENSE) 和 [V8](https://github.com/v8/v8/blob/14.4.258.32/LICENSE) 的声明 |
+| [SQLite](https://www.sqlite.org/) | 通过 Node.js 内置的 `node:sqlite` 以只读方式查询 Codex 索引和未读记录 | [公共领域声明](https://www.sqlite.org/copyright.html) |
+
+便携版根目录的 `LICENSE` 是 Electron 的许可，`LICENSES.chromium.html` 收录了运行时所含第三方组件的声明。项目根目录目前没有为本项目原创部分指定许可证。
+
+## 数据来源与隐私
+
+| 来源 | 读取位置 | 用途 |
+| --- | --- | --- |
+| Codex | `%CODEX_HOME%`，未设置时使用 `%USERPROFILE%\.codex` | 读取 `state_*.sqlite`、`.codex-global-state.sqlite` 和 `sessions` 下的会话记录，识别轮次、请求、已读状态和 `token_count.rate_limits`。 |
+| Claude Code | `%APPDATA%\Claude\claude-code-sessions`，以及 `%LOCALAPPDATA%` 或 `%APPDATA%` 下的 `Claude\logs\main.log` | 读取桌面会话索引、聚焦时间和请求事件。 |
+| Claude 额度 | `%APPDATA%\Claude\plan-usage-history.json` | 从同一次采样提取 5 小时与周用量，再换算为剩余百分比。 |
+
+采集器用只读连接和 `PRAGMA query_only` 查询 SQLite，按增量读取日志。解析时可能接触含会话正文的记录。面板只接收显示所需字段，不上传或另存原始记录，不注册钩子，不修改客户端设置，也不调用模型 API。
+
+桌面端默认显示项目目录短名和筛选后的任务标题，仍可能包含敏感信息。**共享屏幕前可在托盘打开「匿名显示」**，项目和任务名会换成本次运行的代号，状态与额度仍然可见。位置、置顶、匿名和配色偏好保存在 `%APPDATA%\AI-Status-Panel\window.json`。Electron 另有自己的运行时文件。
+
+<details>
+<summary>采集范围和已知限制</summary>
+
+- 启动时通常只检查最近 24 小时更新的本机桌面会话。Codex 首次读取每个未压缩会话文件末尾最多 32 MiB，Claude 主日志末尾最多 8 MiB。之后按字节位置增量读取。超大文件缺少本轮开始记录时，部分状态可能无法还原。
+- 两端的本地记录格式可能随客户端升级变化。「可读」只说明面板能读取文件，不能证明原应用当前在线。客户端写入延迟也会影响提醒时间。
+- [阶段一采集验证记录](./阶段一验证记录.md) 和 [阶段二桌面验证记录](./阶段二验证记录.md) 记录了早期测试环境、观察结果和当时的限制。
+
+</details>
+
+## 开发与验证
+
+在项目根目录用 PowerShell 运行下列命令。命令行默认匿名，持续监视时按 `Ctrl+C` 退出。
+
+| 命令 | 用途 |
+| --- | --- |
+| `npm.cmd run desktop` | 构建并启动桌面窗口。 |
+| `npm.cmd run build` | 仅生成 `dist\AI-Status-Panel` 便携目录。 |
+| `npm.cmd test` | 用独立临时数据运行自动化测试。 |
+| `npm.cmd start` 或双击 [启动验证.cmd](./启动验证.cmd) | 在终端持续查看匿名状态。 |
+| `.\启动验证.cmd --watch --labels` | 在本机终端显示筛选后的项目和任务名称。 |
+| `npm.cmd run probe` | 输出一次匿名 JSON 快照，检查来源、任务与额度。 |
+| `.\启动验证.cmd --samples 10 --json` | 连续采样十次，每次输出一行 JSON。 |
+| `npm.cmd run replay` | 回放近期本地记录，只输出事件统计。Codex 单文件读取上限为 128 MiB。 |
+
+[构建脚本](./tools/build.ps1) 优先复用已验证的 Electron 运行环境或本机缓存。也可把环境变量 `ELECTRON_ZIP` 指向 `electron-v40.8.0-win32-x64.zip`。本机没有可用压缩包时，脚本从官方发布页下载，解压前核对[官方 SHA-256 清单](https://github.com/electron/electron/releases/download/v40.8.0/SHASUMS256.txt)中的固定值。
+
+### 桌面自检
+
+构建后执行以下命令。隐藏窗口用模拟数据检查布局、七个动作、图片回退、额度和分页，再匿名检查三次本机采集结果。截图只包含模拟任务。自检成功后可查看 `result.json`，失败时查看 `dist\checks\failure.txt`。
+
+```powershell
+$panel = Start-Process -FilePath .\dist\AI-Status-Panel\AI-Status-Panel.exe -ArgumentList '--self-test' -WindowStyle Hidden -PassThru -Wait
+if ($panel.ExitCode -eq 0) {
+    Get-Content -Raw -Encoding UTF8 -LiteralPath .\dist\checks\result.json
+} else {
+    Get-Content -Raw -Encoding UTF8 -LiteralPath .\dist\checks\failure.txt
+}
+```
+
+### 排查提醒缺失或额度空白
+
+列表为空时，面板会区分「暂无任务」「部分数据不可用」和「数据源不可用」。要定位到具体客户端，可运行 `npm.cmd run probe`，再检查对应字段。
+
+| 字段 | 如何判断 |
+| --- | --- |
+| `sources.codex.catalog` | 为 `false` 时无法读取会话库，只尝试从今天和昨天的日志恢复任务，暂停 Codex 已读清除。 |
+| `sources.claude.log` | 为 `false` 时无法读取 Claude 主日志，可能缺少输入或授权提醒。 |
+| `tasks` 和 `sources` | `tasks` 是当前提醒。各来源的 `cleared` 是本次新确认的查看次数，`claude.logEvents` 是扫描范围内的累计事件数。 |
+| `quotas.codex`、`quotas.claude` | `fiveHour`、`weekly` 是剩余百分比，`stale` 表示待更新。缺失值为 `null`。Codex 仅有周限额时另有 `weeklyOnly: true`。 |
+| `elapsedMs` | 本次采样耗时，不包含原客户端写入所需的时间。 |
+
+### 源码入口
+
+| 模块 | 职责 |
+| --- | --- |
+| [main.js](./desktop/main.js) · [window.js](./desktop/window.js) · [layout.js](./desktop/layout.js) | 窗口、托盘、单实例、屏幕适配和沙箱隔离 |
+| [monitor.js](./desktop/monitor.js) · [sampler.js](./desktop/sampler.js) · [frame.js](./desktop/frame.js) | 采集进程、断连处理、显示字段和桌宠动作选择 |
+| [panel.html](./desktop/panel.html) · [panel.css](./desktop/panel.css) · [renderer.js](./desktop/renderer.js) | 任务列表、分页、额度和桌宠渲染 |
+| [codex.js](./src/codex.js) · [turn.js](./src/turn.js) · [claude.js](./src/claude.js) | 桌面会话筛选、轮次、待答请求和已读判断 |
+| [io.js](./src/io.js) · [quota.js](./src/quota.js) · [probe.js](./src/probe.js) | 只读访问、额度计算、匿名化和多来源合并 |
+| [cli.js](./src/cli.js) · [replay.js](./src/replay.js) · [self-check.js](./desktop/self-check.js) | 命令行监视、事件回放与桌面自检 |

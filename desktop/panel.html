@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>AI 状态屏</title>
+  <link rel="stylesheet" href="panel.css">
+  <script defer src="renderer.js"></script>
+</head>
+<body>
+  <main id="paper">
+    <header aria-label="本地时间">
+      <time id="clock">--:--</time>
+      <div class="date"><span id="day"></span><small id="weekday"></small></div>
+    </header>
+    <section id="sessions" aria-label="按任务开始时间排列">
+      <ol id="rows"></ol>
+      <p id="empty">正在连接</p>
+    </section>
+    <section id="quotas" aria-label="5 小时和本周剩余额度">
+      <div class="quota-heading"><span>剩余额度</span><span id="pager" hidden></span></div>
+      <div class="accounts">
+        <div class="account" role="group" id="codex">
+          <div class="brand">Codex<small hidden>待更新</small></div>
+        </div>
+        <div class="account" role="group" id="claude">
+          <div class="brand">Claude<small hidden>待更新</small></div>
+        </div>
+      </div>
+    </section>
+    <figure class="perch" aria-label="桌宠 Clawd">
+      <svg class="ep-ground" viewBox="0 0 100 12" aria-hidden="true" shape-rendering="crispEdges">
+        <path fill="currentColor" d="M3 12v-1h3v1zm7 0v-2H9V8H7V7h3v2h1V5h1v4h1V7h2v1h-1v2h-2v2zm8 0v-1h2v1zm6-2V9h2v1zm58 2v-1h2v1zm5 0v-2h-2V9h3v1h1V7h1v3h1V9h2v1h-1v1h-2v1zm9 0v-1h1v1z"/>
+      </svg>
+      <div class="ep-clawd" role="img" aria-label="Clawd">
+        <img id="pet-motion" alt="" draggable="false" hidden>
+        <svg id="pet-fallback" viewBox="0 0 16 10" aria-hidden="true" shape-rendering="crispEdges">
+          <path fill="var(--claw)" d="M2 0H14V4H16V6H14V8H13V10H12V8H11V10H10V8H6V10H5V8H4V10H3V8H2V6H0V4H2Z"/>
+          <path fill="var(--eyes)" d="M4 2H5V4H4ZM11 2H12V4H11Z"/>
+        </svg>
+      </div>
+    </figure>
+    <svg class="ep-grain" aria-hidden="true">
+          <filter id="clawd-paper-grain" x="0" y="0" width="100%" height="100%">
+            <feTurbulence type="fractalNoise" baseFrequency=".78" numOctaves="3" stitchTiles="stitch"/>
+            <feColorMatrix type="saturate" values="0"/>
+          </filter>
+          <rect width="100%" height="100%" filter="url(#clawd-paper-grain)"/>
+        </svg>
+  </main>
+  <template id="quota-template">
+    <div class="meter" data-state="empty">
+      <span class="period"></span>
+      <strong class="value">—</strong>
+      <div class="track"><span class="fill"></span></div>
+    </div>
+  </template>
+  <template id="template">
+    <li class="task">
+      <div class="start"><time></time></div>
+      <div class="data">
+        <div class="name"><span class="title"></span><span class="suffix"></span></div>
+        <strong class="status"></strong>
+        <div class="meta"><span class="project"></span><span class="app"></span></div>
+        <time class="duration"></time>
+      </div>
+    </li>
+  </template>
+</body>
+</html>

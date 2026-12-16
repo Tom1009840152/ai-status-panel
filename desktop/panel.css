@@ -1,0 +1,122 @@
+/* Two-row ink preview with space reserved for the tallest Clawd sprite. */
+:root {
+  --paper:#e9e9e1;
+  --ink:#181a18;
+  --sub:#474b45;
+  --line:#a0a39a;
+  --track:#c7cac0;
+  --claw:var(--ink);
+  --eyes:var(--paper);
+  --sans:"Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI",sans-serif;
+  --mono:"Cascadia Mono",Consolas,monospace;
+  color-scheme:light;
+  color:var(--ink);
+  background:var(--paper);
+  font-family:var(--sans);
+  font-weight:500;
+  font-variant-numeric:tabular-nums;
+  -webkit-user-select:none;
+  user-select:none;
+}
+* {box-sizing:border-box}
+[hidden] {display:none !important}
+html,body,#paper {height:100%;width:100%;overflow:hidden;margin:0}
+body {border:1px solid #35383280}
+#paper {
+  isolation:isolate;position:relative;display:flex;flex-direction:column;
+  padding:5.45vw;line-height:1.2;
+}
+#paper.clay {--claw:#d77757;--eyes:#191b18}
+svg {display:block}
+.ep-grain {
+  position:absolute;inset:0;width:100%;height:100%;z-index:1;opacity:.085;
+  pointer-events:none;mix-blend-mode:multiply;
+}
+header {
+  display:flex;align-items:center;justify-content:space-between;flex:none;
+  background:var(--ink);color:var(--paper);border-radius:2.35vw;
+  padding:0 5.2vw;height:31vw;margin-bottom:2.5vw;
+  -webkit-app-region:drag;app-region:drag;
+}
+#clock {font:650 16.1vw/1 "Bahnschrift","Segoe UI",sans-serif;letter-spacing:-.72vw}
+.date {display:grid;gap:1.5vw;text-align:right;font-size:5.45vw;font-weight:600;white-space:nowrap}
+.date small {font:500 4.9vw/1.2 var(--sans);color:#d6d8cf}
+#sessions {position:relative;flex:1;min-height:0;padding:0 1vw}
+#empty {
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  gap:4vw;margin:0 10vw;color:var(--sub);font-size:5.6vw;letter-spacing:.3vw;
+}
+#empty::before,#empty::after {content:"";height:1px;flex:1;background:var(--line)}
+#rows {list-style:none;margin:0;padding:0;display:grid;grid-template-rows:repeat(6,minmax(0,1fr));height:100%}
+.task {margin:0;padding:0;display:grid;align-content:center;gap:1.55vw;min-width:0}
+.start {display:flex;align-items:center;gap:3.4vw;color:var(--sub)}
+.start time {font:500 5.1vw/1.15 var(--mono);letter-spacing:-.12vw}
+.start::after,.quota-heading::after {content:"";height:1px;background:var(--line);flex:1}
+.data {display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 23.2vw;gap:1.15vw 1.6vw}
+.name {display:flex;align-items:baseline;min-width:0;white-space:nowrap;font-size:7.55vw;line-height:1.35;font-weight:690;letter-spacing:-.12vw}
+.title,.project {min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.suffix:not(:empty) {font:600 4.1vw var(--mono);color:var(--sub);margin-left:1.15vw;flex:none}
+.meta {display:flex;align-items:center;min-width:0;white-space:nowrap;color:var(--sub);font:500 5.1vw/1.35 var(--sans)}
+.app {display:flex;align-items:center;flex:none}
+.app::before {content:"";width:.95vw;height:.95vw;border-radius:50%;background:currentColor;margin:0 2.2vw}
+.status {display:flex;align-items:center;justify-content:center;height:11.35vw;font:640 5.85vw/1 var(--sans);letter-spacing:.04vw;border-radius:1.35vw;white-space:nowrap}
+[data-status="approval"] .status,[data-status="input"] .status {background:var(--ink);color:var(--paper)}
+[data-status="ready"] .status {box-shadow:inset 0 0 0 1px var(--ink)}
+[data-status="running"] .status {color:var(--sub);font-weight:540}
+[data-status="failed"] .status {box-shadow:inset 0 0 0 2px var(--ink)}
+[data-status="unknown"] .status,[data-status="interrupted"] .status {color:var(--sub);border:1px dashed var(--sub);font-weight:540}
+.duration {font:500 5.15vw/1.22 var(--mono);text-align:center;color:var(--sub);letter-spacing:-.12vw;white-space:nowrap}
+#quotas {margin:0 1vw;padding:4.5vw 0 1vw;flex:none}
+.quota-heading {
+  display:flex;align-items:center;gap:2.9vw;margin-bottom:4.2vw;color:var(--sub);
+  font:600 4.75vw/1.2 var(--sans);letter-spacing:.18vw;white-space:nowrap;
+}
+#pager {order:2;font:500 4.1vw var(--mono)}
+.accounts {display:grid;gap:5.5vw}
+.account {display:grid;grid-template-columns:18.05vw repeat(2,minmax(0,1fr));align-items:center;gap:4.4vw}
+.brand {font:675 5.65vw/1.15 var(--sans);letter-spacing:-.08vw;white-space:nowrap}
+.brand small {display:block;color:var(--sub);font:500 4.35vw/1.12 var(--sans);letter-spacing:0;margin-top:.25vw}
+.meter {
+  --quota-text:var(--sub);--quota-fill:var(--sub);
+  display:grid;grid-template-columns:auto max-content;align-items:baseline;
+  gap:1.5vw .5vw;min-width:0;
+}
+.meter[data-level="green"] {--quota-text:#11673e;--quota-fill:#188550}
+.meter[data-level="yellow"] {--quota-text:#806000;--quota-fill:#e3ac00}
+.meter[data-level="red"] {--quota-text:#b12a22;--quota-fill:#ce3c32}
+.period {color:var(--sub);font:550 4.85vw/1.12 var(--sans);white-space:nowrap;letter-spacing:-.06vw}
+.value {color:var(--quota-text);justify-self:end;white-space:nowrap;font:700 6.3vw/1.05 var(--mono);letter-spacing:-.25vw}
+.track {grid-column:1/-1;position:relative;align-self:center;height:3.2vw;background:var(--track)}
+.fill {display:block;width:0;height:100%;background:var(--quota-fill)}
+.meter:is([data-state="current"],[data-state="stale"]) .track::after {
+  content:"";position:absolute;inset:0;
+  background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),var(--paper) calc(10% - 1px) 10%);
+}
+.meter[data-state="stale"] .fill {
+  background-image:repeating-linear-gradient(120deg,transparent 0 1.1vw,var(--track) 1.1vw 1.9vw);
+}
+.meter[data-state="empty"] .track {
+  background:repeating-linear-gradient(90deg,var(--line) 0 1.6vw,transparent 1.6vw 3vw) center / 100% 1px no-repeat;
+}
+.meter[data-state="unlimited"] .value {
+  align-self:center;font:700 9.45vw/.7 Arial,"Segoe UI Symbol",sans-serif;letter-spacing:0;
+}
+.meter[data-state="unlimited"] .track {
+  background:linear-gradient(var(--quota-fill),var(--quota-fill)) center / 100% max(1px,.55vw) no-repeat;
+}
+.perch {
+  position:relative;display:flex;align-items:flex-end;justify-content:center;flex:none;
+  margin:0 1vw;color:var(--ink);border-bottom:1px solid currentColor;
+}
+.ep-clawd {
+  position:relative;width:100%;height:45vw;flex:none;contain:strict;overflow:hidden;
+  z-index:2;pointer-events:none;
+}
+/* Keep the same pixel scale and ground line for the 45-unit working
+   viewBoxes and the differently centered 40-unit sleeping viewBox. */
+#pet-motion {position:absolute;width:81vw;left:calc(50% - 40.5vw);bottom:-7.2vw}
+#pet-motion[data-motion="sleeping"] {width:72vw;left:calc(50% - 31.5vw)}
+#paper:not(.clay) #pet-motion {filter:grayscale(1) contrast(1.15) brightness(.78)}
+#pet-fallback {position:absolute;width:28vw;bottom:0;left:calc(50% - 14vw)}
+#pet-motion:not([hidden]) + #pet-fallback {display:none}
+.ep-ground {position:absolute;inset:auto 0 0;width:100%;height:auto}
