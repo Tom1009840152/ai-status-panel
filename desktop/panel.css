@@ -115,6 +115,8 @@ header {
 /* Keep the same pixel scale and ground line for the 45-unit working
    viewBoxes and the differently centered 40-unit sleeping viewBox. */
 #pet-motion {position:absolute;width:81vw;left:calc(50% - 40.5vw);bottom:-7.2vw}
+/* Leave space for the exhaust below Clawd's feet. */
+#pet-motion[data-motion="rocket"] {bottom:-2.7vw}
 #pet-motion[data-motion="sleeping"] {width:72vw;left:calc(50% - 31.5vw)}
 #paper:not(.clay) #pet-motion {filter:grayscale(1) contrast(1.15) brightness(.78)}
 #pet-fallback {position:absolute;width:28vw;bottom:0;left:calc(50% - 14vw)}

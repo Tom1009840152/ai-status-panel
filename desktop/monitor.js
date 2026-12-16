@@ -2,20 +2,18 @@
 
 const { fork } = require('node:child_process');
 const path = require('node:path');
-const { unavailable, petMotion } = require('./frame');
+const { unavailable, petDisplay } = require('./frame');
 
 function monitor(prefs, publish) {
-  let child, retry, last, received;
+  let child, retry, received;
   let closed = false;
-  function send(next) {
-    last = { ...next, pet: petMotion(last, next.rows) };
-    publish(last);
-  }
-  function offline() { send(unavailable(last, Date.now(), prefs)); }
+  const display = petDisplay(publish);
+  function offline() { display.send(unavailable(display.last, Date.now(), prefs)); }
   function configure() {
+    const last = display.last;
     if (prefs.anonymous && last) {
       // Scrub immediately even if the child is busy or unavailable.
-      send({ ...last, clay: prefs.clay, rows: last.rows.map(t =>
+      display.send({ ...last, clay: prefs.clay, rows: last.rows.map(t =>
         ({ ...t, title: '任务 ' + t.key, suffix: '', project: '匿名项目' })) });
     }
     if (child?.connected) {
@@ -37,7 +35,7 @@ function monitor(prefs, publish) {
       if (closed || worker !== child) return;
       received = Date.now();
       if (msg.failed) return offline();
-      if (msg.anonymous === prefs.anonymous && msg.frame) send({ ...msg.frame, clay: prefs.clay });
+      if (msg.anonymous === prefs.anonymous && msg.frame) display.send({ ...msg.frame, clay: prefs.clay });
     });
     function lost() {
       if (closed || worker !== child) return;
@@ -59,6 +57,7 @@ function monitor(prefs, publish) {
     configure,
     close() {
       closed = true;
+      display.close();
       clearTimeout(retry);
       clearInterval(watchdog);
       if (child?.connected) child.disconnect();

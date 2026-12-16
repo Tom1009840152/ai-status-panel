@@ -7,7 +7,7 @@ const path = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
 const { createPanel } = require('./window');
 const { monitor } = require('./monitor');
-const { frame, petMotion } = require('./frame');
+const { frame, petDisplay } = require('./frame');
 const { statusNames } = require('../src/status');
 const { placement, preferences } = require('./layout');
 const { screen } = require('electron');
@@ -41,10 +41,9 @@ async function verify(dir) {
   const win = await createPanel(realBounds, prefs, true);
   const wc = win.webContents;
   const exec = js => wc.executeJavaScript(js);
-  let previous;
+  const display = petDisplay(next => wc.send('panel:frame', next));
   const send = async data => {
-    previous = { ...data, pet: petMotion(previous, data.rows) };
-    wc.send('panel:frame', previous);
+    display.send(data);
     await delay(160);
   };
   const capture = async name => {
@@ -97,29 +96,31 @@ async function verify(dir) {
     };
   }.toString() + ')()');
   async function verifyPets() {
+    await send(sample(0, prefs));
     const example = sample(2, { ...prefs, clay: true });
     const box = await exec(`(() => {
       const r = document.querySelector('.ep-clawd').getBoundingClientRect();
       return { x: Math.ceil(r.left), y: Math.ceil(r.top), width: Math.floor(r.width), height: Math.floor(r.height) };
     })()`);
     report.pets = [];
-    for (const [left, right, motion] of [
-      ['running', 'ready', 'thinking'], ['running', 'running', 'confused'],
+    report.afterTrophy = [];
+    for (const [left, right, motion, after] of [
+      ['running', 'ready', 'thinking'], ['running', 'running', 'rocket', 'typing'],
       ['running', 'approval', 'debugger'], ['running', 'running', 'building'],
-      ['ready', 'running', 'typing'], ['ready', 'input', 'sleeping'],
-      ['ready', 'running', 'typing'], ['ready', 'ready', 'sleeping']
+      ['ready', 'running', 'trophy', 'typing'], ['ready', 'input', 'sleeping'],
+      ['ready', 'running', 'typing'], ['ready', 'ready', 'trophy', 'sleeping']
     ]) {
       const rows = example.rows.map((row, i) => {
         const status = i ? right : left;
         return { ...row, status, label: statusNames[status] };
       });
+      const started = performance.now();
       await send({ ...example, rows });
       const view = await inspect();
       ensure(view.petLoaded && view.pet === motion && view.noOverlap, 'local pet: ' + motion);
       const initial = await wc.capturePage(box);
       ensure(!initial.isEmpty(), 'pet capture');
       let changed = false;
-      // Working Confused can hold the same pose across its loop boundary.
       for (const ms of [320, 480, 620, 1000]) {
         await delay(ms);
         const later = await wc.capturePage(box);
@@ -131,6 +132,20 @@ async function verify(dir) {
       ensure(changed, 'motion pixels: ' + motion);
       report.pets.push(motion);
       fs.writeFileSync(path.join(dir, 'pet-' + motion + '.png'), initial.toPNG());
+      if (after) {
+        if (after === 'typing') await capture(motion);
+        // Check each path against the real timer, including a late refresh
+        // and expiry without another sample from the worker.
+        await delay(Math.max(0, 14_000 - (performance.now() - started)));
+        await send({ ...example, rows, at: Date.now() });
+        ensure((await inspect()).pet === motion, motion + ' ended early');
+        await delay(Math.max(0, 15_400 - (performance.now() - started)));
+        const ended = await inspect();
+        ensure(ended.petLoaded && ended.pet === after && ended.statuses.join() === [left, right].join(),
+          motion + ' expiry: ' + after);
+        if (motion === 'rocket') report.afterRocket = ended.pet;
+        else report.afterTrophy.push(ended.pet);
+      }
     }
     await exec(`(() => {
       const sprite = document.querySelector('#pet-motion');
@@ -139,7 +154,7 @@ async function verify(dir) {
       observer.observe(sprite, { attributes: true, attributeFilter: ['src'] });
       window.petObserver = observer;
     })()`);
-    await send({ ...previous, clay: false, quotas: { codex: null, claude: null } });
+    await send({ ...display.last, clay: false, quotas: { codex: null, claude: null } });
     ensure(await exec('window.petObserver.disconnect(); window.petReloads === 0'), 'same motion was restarted');
     ensure((await inspect()).petLoaded, 'monochrome pet');
     ensure(await exec(`(() => {
@@ -191,7 +206,7 @@ async function verify(dir) {
     await verifyQuotas(first.quotas, ['green', 'yellow', 'red', 'green']);
     const actual = await inspect();
     ensure(actual.size[0] === realBounds.width && actual.size[1] === realBounds.height &&
-      actual.noOverlap && actual.count === 6 && actual.petLoaded && actual.pet === 'confused', 'actual work area');
+      actual.noOverlap && actual.count === 6 && actual.petLoaded && actual.pet === 'typing', 'actual work area');
     await capture('desktop');
     const quotaBounds = await exec(`(() => {
       const box = document.querySelector('#quotas').getBoundingClientRect();
@@ -218,13 +233,15 @@ async function verify(dir) {
       win.setContentSize(realBounds.width, realBounds.height);
       wc.setZoomFactor(scale);
     }
-    await send(sample(6, { ...prefs, clay: true }));
+    const parallel = sample(6, { ...prefs, clay: true });
+    await send({ ...parallel, rows: parallel.rows.slice(0, 5) });
+    await send(parallel);
     const full = await inspect();
     report.layouts.push(full);
-    await delay(1250); // Capture the question mark in the six-task example.
+    await delay(520);
     await capture('six');
     ensure(full.safe && full.inert && full.noOverlap && full.petLoaded && full.count === 6 && !full.empty &&
-      full.size[0] === 400 && full.size[1] === 1280, 'six rows ' + JSON.stringify(full));
+      full.pet === 'rocket' && full.size[0] === 400 && full.size[1] === 1280, 'six rows ' + JSON.stringify(full));
     await send(sample(0, prefs));
     const empty = await inspect();
     ensure(empty.count === 0 && empty.empty && empty.petTop === full.petTop &&
@@ -251,9 +268,11 @@ async function verify(dir) {
       await capture('compact-' + width);
       ensure(narrow.noOverlap && narrow.petLoaded && narrow.count === 6 && narrow.size[0] === width, 'compact ' + JSON.stringify(narrow));
     }
-    await send(sample(7, prefs));
+    const overflow = sample(7, prefs);
+    await send({ ...overflow, rows: overflow.rows.slice(0, 6) });
+    await send(overflow);
     const pageOne = await inspect();
-    ensure(pageOne.page === '1 / 2' && pageOne.noOverlap, 'overflow page 1');
+    ensure(pageOne.page === '1 / 2' && pageOne.noOverlap && pageOne.pet === 'rocket', 'overflow page 1');
     await delay(8900);
     let page = await inspect();
     if (page.page === '1 / 2') { await delay(400); page = await inspect(); }
@@ -302,7 +321,7 @@ async function verify(dir) {
     fs.writeFileSync(path.join(dir, 'result.json'), JSON.stringify(report, null, 2));
     const previousFailure = path.join(dir, 'failure.txt');
     if (fs.existsSync(previousFailure)) fs.unlinkSync(previousFailure);
-  } finally { win.destroy(); }
+  } finally { display.close(); win.destroy(); }
 }
 
 module.exports = { verify };

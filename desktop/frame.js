@@ -49,13 +49,14 @@ function unavailable(previous, now, prefs) {
       statusAt: t.status === 'unknown' ? t.statusAt : now })) };
 }
 
-// Compare the complete snapshots, before pagination. The pet represents an
-// observed transition, not a guess about the contents of an ongoing task.
-function petMotion(previous, rows) {
+// Compare all pages. A null transition keeps the motion and its original deadline.
+function petTransition(previous, rows) {
   const active = rows.filter(t => t.status === 'running');
   if (!active.length) return 'sleeping';
+  const baseline = active.length > 1 ? 'typing' : 'thinking';
+  if (!previous) return baseline;
 
-  const before = new Map(previous?.rows.map(t => [t.key, t]));
+  const before = new Map(previous.rows.map(t => [t.key, t]));
   const resumed = status => active.some(t => before.get(t.key)?.status === status);
   const stopped = status => rows.some(t => t.status === status && before.get(t.key)?.status === 'running');
 
@@ -63,16 +64,62 @@ function petMotion(previous, rows) {
   if (resumed('approval')) return 'building';
   if (resumed('input')) return 'typing';
   if (stopped('approval') || stopped('input')) return 'debugger';
-  if (stopped('ready')) return 'typing';
 
+  // One turn must still be running when a new one joins it. A cold start,
+  // a missing task, or recovery from an unknown state isn't a launch.
+  const continuing = active.some(t => {
+    const prior = before.get(t.key);
+    return prior?.status === 'running' && prior.startedAt === t.startedAt;
+  });
   const started = active.some(t => {
     const prior = before.get(t.key);
-    return prior?.status !== 'running' || prior.startedAt !== t.startedAt;
+    return !prior || prior.startedAt !== t.startedAt ||
+      (prior.status !== 'running' && prior.status !== 'unknown');
   });
-  // A disappeared row or a lost signal isn't evidence that a result arrived.
-  const changedCount = previous?.rows.filter(t => t.status === 'running').length !== active.length;
-  if (started || changedCount || !previous?.pet) return active.length > 1 ? 'confused' : 'thinking';
-  return previous.pet;
+  if (continuing && started) return 'rocket';
+  if (started || previous.rows.filter(t => t.status === 'running').length !== active.length) return baseline;
+  return null;
 }
 
-module.exports = { frame, unavailable, petMotion };
+// Rocket and Trophy share one timer, so a superseded launch can never
+// cut a celebration short. Expiry always uses the most recent rows.
+function petDisplay(publish) {
+  let last, timer;
+  let pending = new Set();
+
+  function finish() {
+    timer = undefined;
+    const working = last.rows.some(t => t.status === 'running');
+    last = { ...last, pet: working ? 'typing' : 'sleeping' };
+    publish(last);
+  }
+
+  function send(next) {
+    const unfinished = new Set();
+    let completed = false;
+    for (const t of next.rows) {
+      // A Claude summary can arrive a sample after the turn closes. Keep
+      // tracking that task across 'unknown', without arming old unread rows.
+      if (t.status === 'running' || t.status === 'input' || t.status === 'approval' ||
+          (t.status === 'unknown' && pending.has(t.key))) unfinished.add(t.key);
+      if (t.status === 'ready' && (pending.has(t.key) ||
+          (last && t.startedAt > last.at && t.startedAt <= t.statusAt && t.statusAt <= next.at))) {
+        completed = true;
+      }
+    }
+    pending = unfinished;
+    let motion = null;
+    if (completed) motion = 'trophy';
+    else if (last?.pet !== 'trophy') motion = petTransition(last, next.rows);
+    if (motion) {
+      clearTimeout(timer);
+      timer = motion === 'rocket' || motion === 'trophy' ? setTimeout(finish, 15_000) : undefined;
+    }
+    last = { ...next, pet: motion ?? last.pet };
+    publish(last);
+  }
+
+  return { send, get last() { return last; }, close() { clearTimeout(timer); } };
+}
+
+module.exports = { frame, unavailable, petDisplay };

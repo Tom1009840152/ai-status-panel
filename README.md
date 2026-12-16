@@ -1,8 +1,8 @@
 # AI 桌面状态屏
 
-<img align="right" src="./docs/panel-pet-preview.png" width="174" alt="模拟数据截图，六个任务按时间排列，底部显示两行剩余额度和疑惑地左右看的 Clawd">
+<img align="right" src="./docs/panel-pet-preview.png" width="174" alt="模拟数据截图，六个任务按时间排列，底部显示两行剩余额度和正在起飞的 Clawd">
 
-**Windows x64 · v0.4.1**　[界面大图](./docs/panel-pet-preview.png) · [开源项目与致谢](#开源项目与致谢) · [开发与验证](#开发与验证)
+**Windows x64 · v0.4.3**　[界面大图](./docs/panel-pet-preview.png) · [开源项目与致谢](#开源项目与致谢) · [开发与验证](#开发与验证)
 
 同时在 Codex 和 Claude Code 里跑几个任务时，扫一眼屏幕边上的小窗口，就能看到哪些任务还在运行、哪些需要你回复或授权、哪些结果已经可以查看。
 
@@ -12,7 +12,7 @@
 
 ### 使用 Windows 便携版
 
-1. 完整解压 `AI-Status-Panel-0.4.1-win-x64.zip`，保留整个 `AI-Status-Panel` 文件夹。
+1. 完整解压 `AI-Status-Panel-0.4.3-win-x64.zip`，保留整个 `AI-Status-Panel` 文件夹。
 2. 双击其中的 `AI-Status-Panel.exe`。便携版已带运行环境，无需另装 Node.js、填写 API 密钥或配置钩子。
 3. 在 **Codex 桌面版** 或 **Claude 桌面版的 Code 会话** 里发起本机任务。面板约每秒检查一次本地记录。
 
@@ -73,19 +73,24 @@ npm.cmd run desktop
 
 ### 桌宠动作
 
-Clawd 根据**所有页面**的任务变化切换动作。比如两个任务并行时，一项转为待授权，Clawd 会拿起放大镜。如果只剩这项等待授权的任务，它就趴下睡觉。
+Clawd 会关注**所有页面**的任务。第一项任务开始时，它会思考。已有任务在运行时，每加入一项新任务，它就**起飞 15 秒**，然后切回敲键盘。连续加入多项任务，从最后一次加入重新计时。打开面板时已有多项任务并行，Clawd 直接敲键盘。
+
+新结果进入「待查看」时，Clawd 会立即**举杯庆祝 15 秒**，即使正在起飞或最后一项任务刚完成。庆祝中又有任务完成，就从最近一次完成重新计时。新任务加入不会打断庆祝。庆祝结束后，还有任务进行中就敲键盘，否则趴下睡觉。
+
+两个动作都不影响任务列表更新。「待查看」仍按原应用的已读记录清除。启动时已有的结果、翻页和额度刷新都不会触发提醒。
 
 | 本次采样观察到的变化 | 动作（点击查看原图） |
 | --- | --- |
+| 有任务刚完成并转为待查看 | [举杯庆祝 15 秒（Trophy）](./third_party/clawd-pet/clawd-trophy.svg) |
+| 起飞或庆祝结束，仍有任务进行中 | [敲键盘](./third_party/clawd-pet/clawd-working-typing.svg) |
 | 没有任务进行中，包括空列表、全部待查看或都在等你处理 | [趴下睡觉](./third_party/clawd-pet/clawd-sleeping.svg) |
 | 待授权的任务恢复运行 | [敲锤子](./third_party/clawd-pet/clawd-working-building.svg) |
 | 待输入的任务恢复运行 | [敲键盘](./third_party/clawd-pet/clawd-working-typing.svg) |
 | 一项转为待授权或待输入，另有任务在运行 | [拿放大镜](./third_party/clawd-pet/clawd-working-debugger.svg) |
-| 一项先完成并转为待查看，另有任务在运行 | [敲键盘](./third_party/clawd-pet/clawd-working-typing.svg) |
-| 又有任务开始，或运行数量变化后仍有多项任务并行 | [疑惑地左右看（Working Confused）](./third_party/clawd-pet/clawd-working-confused.svg) |
+| 已有任务继续运行，又有新任务加入 | [起飞 15 秒（Rocket）](./third_party/clawd-pet/clawd-rocket.svg) |
 | 新任务开始或运行数量变化后，只有一项任务在运行 | [思考](./third_party/clawd-pet/clawd-working-thinking.svg) |
 
-多种变化同时出现时，按表格从上到下取第一个匹配项。状态稳定时持续播放当前动作，翻页和刷新额度不会重播。动作只表示任务状态变化，无法据此判断模型正在编译还是调试。动图随程序离线提供，每次只加载当前动作。关闭「陶土橙桌宠」可切换为灰度，图片加载失败时会显示静态桌宠。
+多种变化同时出现时，按表格从上到下取第一个匹配项。动作只表示任务状态变化，无法据此判断模型正在编译还是调试。动图随程序离线提供，每次只加载当前动作。关闭「陶土橙桌宠」可切换为灰度，图片加载失败时会显示静态桌宠。
 
 ## 开源项目与致谢
 
@@ -96,7 +101,7 @@ Clawd 根据**所有页面**的任务变化切换动作。比如两个任务并�
 | 项目与固定版本 | 在本项目中的用途 | 作者与许可 |
 | --- | --- | --- |
 | [Ttokttok Pet](https://github.com/hyukjunlim/ttokttok-pet/tree/7d94a71a465c183d6d7e4a96cbd51c00d3def109) · `7d94a71` | [src/parsers.js](./src/parsers.js) 改编了上游 [rollout.js](https://github.com/hyukjunlim/ttokttok-pet/blob/7d94a71a465c183d6d7e4a96cbd51c00d3def109/src/rollout.js) 的 Codex 轮次标识、结构化提问回复解析，以及 [sessions.js](https://github.com/hyukjunlim/ttokttok-pet/blob/7d94a71a465c183d6d7e4a96cbd51c00d3def109/src/sessions.js) 的 Claude 主日志事件解析。修正了不足三位的小数秒处理。 | © 2026 hyukjunlim · [MIT 原文](./third_party/ttokttok-pet/LICENSE) |
-| [Clawd Pets](https://github.com/abderrahimghazali/clawd-pet/tree/b208f0c04a4084a17f4e5f5adf5198a752be0b36/public/pets) · `b208f0c` | 从[动画库](https://clawd-pet.vercel.app/)选用五张工作动图和一张睡觉动图。六张原版 SVG 保存在 [third_party/clawd-pet](./third_party/clawd-pet/)。 | © 2026 Abderrahim GHAZALI · [MIT 原文](./third_party/clawd-pet/LICENSE) |
+| [Clawd Pets](https://github.com/abderrahimghazali/clawd-pet/tree/b208f0c04a4084a17f4e5f5adf5198a752be0b36/public/pets) · `b208f0c` | 从[动画库](https://clawd-pet.vercel.app/)选用四张工作动图，以及起飞、举杯和睡觉动图。七张原版 SVG 保存在 [third_party/clawd-pet](./third_party/clawd-pet/)。 | © 2026 Abderrahim GHAZALI · [MIT 原文](./third_party/clawd-pet/LICENSE) |
 
 本项目实现了桌面会话筛选、只读采集、已读判断、额度换算、界面布局和动作切换规则。两份上游许可及版权声明随便携版保存在 `resources/app/third_party/` 下各自的项目目录里。
 
@@ -151,7 +156,7 @@ Clawd 根据**所有页面**的任务变化切换动作。比如两个任务并�
 
 ### 桌面自检
 
-构建后执行以下命令。隐藏窗口用模拟数据检查布局、六个动作、图片回退、额度和分页，再匿名检查三次本机采集结果。截图只包含模拟任务。自检成功后可查看 `result.json`，失败时查看 `dist\checks\failure.txt`。
+构建后执行以下命令。隐藏窗口用模拟数据检查布局、七个动作、图片回退、额度和分页，再匿名检查三次本机采集结果。自检会实际等待三次 15 秒，验证起飞后敲键盘，以及举杯后敲键盘或睡觉。截图只包含模拟任务。自检成功后可查看 `result.json`，失败时查看 `dist\checks\failure.txt`。
 
 ```powershell
 $panel = Start-Process -FilePath .\dist\AI-Status-Panel\AI-Status-Panel.exe -ArgumentList '--self-test' -WindowStyle Hidden -PassThru -Wait

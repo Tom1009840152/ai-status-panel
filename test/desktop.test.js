@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { preferences, placement, displayFor } = require('../desktop/layout');
-const { frame, unavailable, petMotion } = require('../desktop/frame');
+const { frame, unavailable, petDisplay } = require('../desktop/frame');
 const { Probe } = require('../src/probe');
 
 const work = { x: 0, y: 0, width: 1920, height: 1032 };
@@ -42,79 +42,198 @@ function create(tasks) {
     claude: { health: 'ok' } } }, preferences());
 }
 
-function scene(previous, ...statuses) {
-  const rows = statuses.map((status, i) => ({ key: String(i), status, startedAt: 100 + i }));
-  return { rows, pet: petMotion(previous, rows) };
+function petTest(t) {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const frames = [];
+  const display = petDisplay(next => frames.push(next));
+  t.after(() => display.close());
+  function scene(...statuses) {
+    const rows = statuses.map((status, i) => ({ key: String(i), status, startedAt: 100 + i }));
+    display.send({ rows, at: 800 });
+    return display.last.pet;
+  }
+  return { display, frames, scene };
 }
 
-test('桌宠按预览中的八次任务变化切换，后续相同采样保持原动作', () => {
-  let last;
-  for (const [a, b, expected] of [
+test('起飞和举杯各持续 15 秒，刷新与更换显示偏好不重置计时', t => {
+  const { display, scene } = petTest(t);
+  for (const [a, b, expected, after] of [
     ['running', 'ready', 'thinking'],
-    ['running', 'running', 'confused'],
+    ['running', 'running', 'rocket', 'typing'],
     ['running', 'approval', 'debugger'],
     ['running', 'running', 'building'],
-    ['ready', 'running', 'typing'],
+    ['ready', 'running', 'trophy', 'typing'],
     ['ready', 'input', 'sleeping'],
     ['ready', 'running', 'typing'],
-    ['ready', 'ready', 'sleeping']
+    ['ready', 'ready', 'trophy', 'sleeping']
   ]) {
-    last = scene(last, a, b);
-    assert.equal(last.pet, expected);
-    const changedLabels = last.rows.toReversed().map(t => ({ ...t, title: '匿名', statusAt: 99 }));
-    assert.equal(petMotion(last, changedLabels), expected);
+    assert.equal(scene(a, b), expected);
+    const rows = display.last.rows.toReversed().map(row => ({ ...row, title: '匿名', statusAt: 99 }));
+    t.mock.timers.tick(14_999);
+    display.send({ rows, at: 900, clay: true });
+    assert.equal(display.last.pet, expected);
+    t.mock.timers.tick(1);
+    assert.equal(display.last.pet, after || expected);
+    assert.deepEqual(display.last.rows, rows);
+    assert.equal(display.last.clay, true);
+    assert.equal(scene(a, b), after || expected);
   }
 });
 
-test('没有进行中任务就睡觉，等待授权或输入后单任务恢复也能唤醒', () => {
-  const busy = scene(null, 'running');
-  for (const state of ['ready', 'input', 'approval', 'unknown', 'failed', 'interrupted']) {
-    assert.equal(scene(busy, state).pet, 'sleeping');
-  }
-  assert.equal(scene(busy).pet, 'sleeping');
-  assert.equal(scene(null).pet, 'sleeping');
-  assert.equal(scene(scene(busy, 'approval'), 'running').pet, 'building');
-  assert.equal(scene(scene(busy, 'input'), 'running').pet, 'typing');
-  assert.equal(scene(scene(busy, 'unknown'), 'running').pet, 'thinking');
+test('已有任务继续运行时才起飞，连续加入的新任务从最后一次开始计满 15 秒', t => {
+  const { scene, display } = petTest(t);
+  assert.equal(scene('running'), 'thinking');
+  assert.equal(scene('running', 'running'), 'rocket');
+  t.mock.timers.tick(10_000);
+  assert.equal(scene('running', 'running', 'running'), 'rocket');
+  t.mock.timers.tick(5000);
+  assert.equal(display.last.pet, 'rocket');
+  t.mock.timers.tick(9999);
+  assert.equal(scene('running', 'running', 'running'), 'rocket');
+  t.mock.timers.tick(1);
+  assert.equal(display.last.pet, 'typing');
+  assert.equal(scene('running', 'running', 'running'), 'typing');
+  const rows = display.last.rows.slice();
+  rows[1] = { ...rows[1], startedAt: 120 };
+  display.send({ rows });
+  assert.equal(display.last.pet, 'rocket');
 });
 
-test('所有页共同决定动作，查看清除、失败、任务消失都不冒充完成', () => {
+test('启动、任务减少、状态恢复和授权后继续都不会误触发起飞', t => {
+  const { scene } = petTest(t);
+  assert.equal(scene('running', 'running', 'running'), 'typing');
+  assert.equal(scene('running', 'running'), 'typing');
+  assert.equal(scene('running', 'unknown'), 'thinking');
+  assert.equal(scene('running', 'running'), 'typing');
+  assert.equal(scene('running', 'approval'), 'debugger');
+  assert.equal(scene('running', 'running'), 'building');
+  assert.equal(scene('running', 'input'), 'debugger');
+  assert.equal(scene('running', 'running'), 'typing');
+});
+
+test('起飞中有任务完成立即改为举杯，原倒计时不能打断庆祝', t => {
+  const { scene, display, frames } = petTest(t);
+  scene('running');
+  scene('running', 'running');
+  t.mock.timers.tick(12_000);
+  assert.equal(scene('ready', 'running', 'running'), 'trophy');
+  t.mock.timers.tick(3000);
+  assert.equal(display.last.pet, 'trophy');
+  t.mock.timers.tick(11_999);
+  assert.equal(display.last.pet, 'trophy');
+  t.mock.timers.tick(1);
+  assert.deepEqual(frames.map(f => f.pet), ['thinking', 'rocket', 'trophy', 'typing']);
+});
+
+test('起飞期间转为待输入或没有任务运行时，旧计时不会覆盖新动作', t => {
+  const { scene, display, frames } = petTest(t);
+  scene('running');
+  scene('running', 'running');
+  assert.equal(scene('running', 'input'), 'debugger');
+  t.mock.timers.tick(15_000);
+  assert.equal(display.last.pet, 'debugger');
+  assert.equal(scene('running', 'input', 'running'), 'rocket');
+  assert.equal(scene(), 'sleeping');
+  t.mock.timers.tick(15_000);
+  assert.equal(display.last.pet, 'sleeping');
+  assert.equal(frames.length, 5);
+});
+
+test('启动时已有的待查看、任务消失、失败和读取中断都不触发庆祝', t => {
+  const { scene } = petTest(t);
+  assert.equal(scene('ready'), 'sleeping');
+  assert.equal(scene('unknown'), 'sleeping');
+  assert.equal(scene('ready'), 'sleeping');
+  for (const state of ['input', 'approval', 'unknown', 'failed', 'interrupted']) {
+    scene('running');
+    assert.equal(scene(state), 'sleeping');
+  }
+  scene('running');
+  assert.equal(scene(), 'sleeping');
+  assert.equal(scene('ready'), 'sleeping');
+  scene('approval');
+  assert.equal(scene('running'), 'building');
+  scene('input');
+  assert.equal(scene('running'), 'typing');
+  scene('unknown');
+  assert.equal(scene('running'), 'thinking');
+});
+
+test('其他页完成也会举杯，庆祝期间查看清除不会让旧任务重新出现', t => {
+  const { scene, display } = petTest(t);
   const page = Array(6).fill('ready');
-  const seventh = scene(null, ...page, 'running');
-  assert.equal(seventh.pet, 'thinking');
-  const two = scene(seventh, ...page, 'running', 'running');
-  assert.equal(two.pet, 'confused');
-  assert.equal(scene(two, ...page, 'running', 'input').pet, 'debugger');
-  assert.equal(scene(two, ...page, 'running', 'ready').pet, 'typing');
-  assert.equal(scene(two, ...page, 'running', 'failed').pet, 'thinking');
-  assert.equal(scene(two, ...page, 'running').pet, 'thinking');
-  const typing = scene(scene(null, 'ready', 'input'), 'ready', 'running');
-  assert.equal(petMotion(typing, [typing.rows[1]]), 'typing');
-  assert.equal(petMotion(typing, [{ ...typing.rows[1], startedAt: 125 }]), 'thinking');
+  assert.equal(scene(...page, 'running'), 'thinking');
+  assert.equal(scene(...page, 'running', 'running'), 'rocket');
+  assert.equal(scene(...page, 'running', 'input'), 'debugger');
+  scene(...page, 'running', 'running');
+  assert.equal(scene(...page, 'running', 'ready'), 'trophy');
+  t.mock.timers.tick(8000);
+  assert.equal(scene(...page, 'running'), 'trophy');
+  t.mock.timers.tick(7000);
+  assert.equal(display.last.pet, 'typing');
+  assert.equal(display.last.rows.length, 7);
+  scene('ready', 'input');
+  assert.equal(scene('ready', 'running'), 'typing');
+  const active = display.last.rows[1];
+  display.send({ rows: [active] });
+  assert.equal(display.last.pet, 'typing');
+  display.send({ rows: [{ ...active, startedAt: 125 }] });
+  assert.equal(display.last.pet, 'thinking');
 });
 
-test('又有任务开始时左右看，一项先完成时即使还有多项并行也敲键盘，全部结束后睡觉', () => {
-  const one = scene(null, 'running');
-  const two = scene(one, 'running', 'running');
-  assert.equal(two.pet, 'confused');
-  const three = scene(two, 'running', 'running', 'running');
-  const firstDone = scene(three, 'ready', 'running', 'running');
-  assert.equal(firstDone.pet, 'typing');
-  const more = scene(firstDone, 'ready', 'running', 'running', 'running');
-  assert.equal(more.pet, 'confused');
-  assert.equal(scene(more, 'ready', 'ready', 'ready', 'ready').pet, 'sleeping');
+test('连续完成从最后一次起重新计时，新的并行任务不会打断或延长庆祝', t => {
+  const { scene, display } = petTest(t);
+  scene('running', 'running', 'running');
+  assert.equal(scene('ready', 'running', 'running'), 'trophy');
+  t.mock.timers.tick(10_000);
+  assert.equal(scene('ready', 'ready', 'running'), 'trophy');
+  t.mock.timers.tick(5000);
+  assert.equal(display.last.pet, 'trophy');
+  assert.equal(scene('ready', 'ready', 'running', 'running'), 'trophy');
+  t.mock.timers.tick(9999);
+  assert.equal(display.last.pet, 'trophy');
+  t.mock.timers.tick(1);
+  assert.equal(display.last.pet, 'typing');
+  assert.equal(scene('ready', 'ready', 'running', 'running', 'running'), 'rocket');
+  assert.equal(scene('ready', 'ready', 'ready', 'ready', 'ready'), 'trophy');
+  t.mock.timers.tick(15_000);
+  assert.equal(display.last.pet, 'sleeping');
 });
 
-test('同一采样有多个变化时按恢复授权、恢复输入、等待、完成、启动的顺序选择', () => {
-  const before = scene(null, 'approval', 'input', 'running', 'running');
-  const after = ['running', 'running', 'approval', 'ready', 'running'];
-  assert.equal(scene(before, ...after).pet, 'building');
-  after[0] = 'approval';
-  assert.equal(scene(before, ...after).pet, 'typing');
-  after[1] = 'input';
-  assert.equal(scene(before, ...after).pet, 'debugger');
-  after[2] = 'running';
-  assert.equal(scene(before, ...after).pet, 'typing');
+test('完成优先于其他状态，结束时按最新任务决定动作，等待中的任务不算进行中', t => {
+  const { scene, display } = petTest(t);
+  scene('approval', 'input', 'running', 'running');
+  assert.equal(scene('running', 'running', 'approval', 'ready', 'running'), 'trophy');
+  assert.equal(scene('input', 'approval', 'approval', 'ready'), 'trophy');
+  t.mock.timers.tick(15_000);
+  assert.equal(display.last.pet, 'sleeping');
+  assert.equal(scene('running', 'running', 'approval', 'ready'), 'building');
+  assert.equal(scene('approval', 'input', 'running', 'ready'), 'building');
+  assert.equal(scene('approval', 'running', 'approval', 'ready'), 'typing');
+});
+
+test('延迟到达的完成摘要和两次采样之间完成的短任务各提醒一次', t => {
+  const { scene, display } = petTest(t);
+  scene('running');
+  scene('unknown');
+  assert.equal(scene('ready'), 'trophy');
+  t.mock.timers.tick(15_000);
+  assert.equal(scene('ready'), 'sleeping');
+  const rows = [{ key: 'short', startedAt: 810, statusAt: 850, status: 'ready' }];
+  display.send({ at: 900, rows });
+  assert.equal(display.last.pet, 'trophy');
+  t.mock.timers.tick(15_000);
+  display.send({ at: 1000, rows });
+  assert.equal(display.last.pet, 'sleeping');
+});
+
+test('庆祝中关闭面板会取消计时，不再推送画面', t => {
+  const { scene, display, frames } = petTest(t);
+  scene('running');
+  scene('ready');
+  display.close();
+  t.mock.timers.tick(20_000);
+  assert.deepEqual(frames.map(f => f.pet), ['thinking', 'trophy']);
 });
 
 test('传给窗口的字段受限，状态变化不打乱开始时间', () => {
