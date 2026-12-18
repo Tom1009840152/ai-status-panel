@@ -2,7 +2,7 @@
 
 <img align="right" src="./docs/panel-pet-preview.png" width="174" alt="模拟数据截图，六个任务按时间排列，底部显示两行剩余额度和举盾提醒待授权的 Clawd">
 
-**Windows x64 · v0.4.4**　[界面大图](./docs/panel-pet-preview.png) · [开源项目与致谢](#开源项目与致谢) · [开发与验证](#开发与验证)
+**Windows x64 · v0.4.7**　[界面大图](./docs/panel-pet-preview.png) · [开源项目与致谢](#开源项目与致谢) · [开发与验证](#开发与验证)
 
 同时在 Codex 和 Claude Code 里跑几个任务时，扫一眼屏幕边上的小窗口，就能看到哪些任务还在运行、哪些需要你回复或授权、哪些结果已经可以查看。
 
@@ -12,7 +12,7 @@
 
 ### 使用 Windows 便携版
 
-1. 完整解压 `AI-Status-Panel-0.4.4-win-x64.zip`，保留整个 `AI-Status-Panel` 文件夹。
+1. 完整解压 `AI-Status-Panel-0.4.7-win-x64.zip`，保留整个 `AI-Status-Panel` 文件夹。
 2. 双击其中的 `AI-Status-Panel.exe`。便携版已带运行环境，无需另装 Node.js、填写 API 密钥或配置钩子。
 3. 在 **Codex 桌面版** 或 **Claude 桌面版的 Code 会话** 里发起本机任务。面板约每秒检查一次本地记录。
 
@@ -33,8 +33,16 @@ npm.cmd run desktop
 ## 日常使用
 
 - **移动窗口**　拖动顶部黑色时钟条。窗口按 5∶16 的比例适应可用高度，记住上次位置。使用副屏时，先在 Windows 显示设置里选择「扩展」。
-- **托盘操作**　左键单击托盘图标显示窗口，右键可切换置顶、匿名显示和陶土橙桌宠，也可选「移回主屏」。再次启动会显示已有窗口。
-- **退出**　选择托盘里的「退出状态屏」，或在窗口获得焦点时按 `Esc`、`Ctrl+Q` 或 `Alt+F4`。
+- **全屏显示**　把窗口拖到副屏，点击面板正文后按 `F11`，或右击正文选「全屏显示」。按 `Esc` 或再次按 `F11` 返回原来的窗口位置。重启时会在同一块屏上恢复全屏。若该屏已拔掉，面板会以普通窗口回到主屏。
+- **微雪屏亮度**　右击面板正文或系统托盘图标，展开「微雪屏亮度」，选择 10% 到 100% 中的一档。勾选代表本次运行中最后成功发送的档位。屏幕不回报当前亮度，手动按键调光后勾选不会同步。打开菜单、启动程序和重连屏幕都不会改动亮度。
+- **托盘操作**　左键单击托盘图标显示窗口，右键可切换全屏、置顶、匿名显示和陶土橙桌宠，也可选「移回主屏」退出全屏。再次启动会显示已有窗口。
+- **退出应用**　选择托盘里的「退出状态屏」，或在窗口获得焦点时按 `Ctrl+Q` 或 `Alt+F4`。在普通窗口下也能按 `Esc` 退出应用。
+
+### 微雪屏接线和调光
+
+7.9 英寸长条屏通过 HDMI 接收画面，USB 数据线要接电脑。接到充电器只能供电。程序只在你选择亮度时调用本地调光组件，核对 `Waveshare -079-HD`、USB 设备编号 `0712:000A` 及厂商 HID 接口的报文格式。找不到匹配设备、检测到多个候选设备或接口不匹配时，程序会提示原因并停止发送。
+
+调光采用[微雪公布的 USB HID 指令格式](https://files.waveshare.com/wiki/common/HID_brightness.py)，不需要另装驱动。切换亮度时背光可能短暂闪动。也可按[微雪 7.9 英寸屏的 PC 使用说明](https://docs.waveshare.net/7.9inch_Touch_Monitor/User-Guide-PC/)长按屏幕侧边的电源键调整背光。
 
 ### 任务与提醒
 
@@ -129,7 +137,7 @@ Clawd 会关注**所有页面**的任务。有待授权的请求就举盾，有�
 
 采集器用只读连接和 `PRAGMA query_only` 查询 SQLite，按增量读取日志。解析时可能接触含会话正文的记录。面板只接收显示所需字段，不上传或另存原始记录，不注册钩子，不修改客户端设置，也不调用模型 API。
 
-桌面端默认显示项目目录短名和筛选后的任务标题，仍可能包含敏感信息。**共享屏幕前可在托盘打开「匿名显示」**，项目和任务名会换成本次运行的代号，状态与额度仍然可见。位置、置顶、匿名和配色偏好保存在 `%APPDATA%\AI-Status-Panel\window.json`。Electron 另有自己的运行时文件。
+桌面端默认显示项目目录短名和筛选后的任务标题，仍可能包含敏感信息。**共享屏幕前可在托盘打开「匿名显示」**，项目和任务名会换成本次运行的代号，状态与额度仍然可见。窗口位置、全屏显示器标识、置顶、匿名和配色偏好保存在 `%APPDATA%\AI-Status-Panel\window.json`。Electron 另有自己的运行时文件。
 
 <details>
 <summary>采集范围和已知限制</summary>
@@ -159,7 +167,9 @@ Clawd 会关注**所有页面**的任务。有待授权的请求就举盾，有�
 
 ### 桌面自检
 
-构建后执行以下命令。隐藏窗口用模拟数据检查布局、八个动作、跨页授权优先级、图片回退、额度和分页，再匿名检查三次本机采集结果。自检会实际等待三次 15 秒，验证起飞后敲键盘，以及举杯后敲键盘或睡觉。截图只包含模拟任务。自检成功后可查看 `result.json`，失败时查看 `dist\checks\failure.txt`。
+构建时使用 Windows 自带的 .NET Framework 4.x 编译器生成 `WaveshareBrightness.exe`。自检通过 `--preview` 在内存中核对全部十档指令，不向硬件写入。如需单独确认 USB 连接，可运行 `.\dist\AI-Status-Panel\resources\app\desktop\WaveshareBrightness.exe --probe`，该命令只检查设备识别和访问权限。
+
+构建后执行以下命令。隐藏窗口用模拟数据检查窄屏和宽屏全屏布局、八个动作、跨页授权优先级、图片回退、额度和分页，再匿名检查三次本机采集结果。自检会实际等待三次 15 秒，验证起飞后敲键盘，以及举杯后敲键盘或睡觉。截图只包含模拟任务。自检成功后可查看 `result.json`，失败时查看 `dist\checks\failure.txt`。
 
 ```powershell
 $panel = Start-Process -FilePath .\dist\AI-Status-Panel\AI-Status-Panel.exe -ArgumentList '--self-test' -WindowStyle Hidden -PassThru -Wait
@@ -186,7 +196,8 @@ if ($panel.ExitCode -eq 0) {
 
 | 模块 | 职责 |
 | --- | --- |
-| [main.js](./desktop/main.js) · [window.js](./desktop/window.js) · [layout.js](./desktop/layout.js) | 窗口、托盘、单实例、屏幕适配和沙箱隔离 |
+| [main.js](./desktop/main.js) · [window.js](./desktop/window.js) · [layout.js](./desktop/layout.js) · [display-mode.js](./desktop/display-mode.js) | 窗口、托盘、单实例、全屏切换、屏幕适配和沙箱隔离 |
+| [brightness.js](./desktop/brightness.js) · [WaveshareBrightness.cs](./desktop/WaveshareBrightness.cs) | 微雪屏亮度菜单、接口校验和 Windows USB HID 调光 |
 | [monitor.js](./desktop/monitor.js) · [sampler.js](./desktop/sampler.js) · [frame.js](./desktop/frame.js) | 采集进程、断连处理、显示字段和桌宠动作选择 |
 | [panel.html](./desktop/panel.html) · [panel.css](./desktop/panel.css) · [renderer.js](./desktop/renderer.js) | 任务列表、分页、额度和桌宠渲染 |
 | [codex.js](./src/codex.js) · [turn.js](./src/turn.js) · [claude.js](./src/claude.js) | 桌面会话筛选、轮次、待答请求和已读判断 |

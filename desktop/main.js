@@ -1,11 +1,13 @@
 'use strict';
 
-const { app, screen, Menu, Tray, powerMonitor } = require('electron');
+const { app, screen, Menu, Tray, powerMonitor, dialog } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { createPanel, makeIcon } = require('./window');
 const { monitor } = require('./monitor');
 const { placement, displayFor, preferences } = require('./layout');
+const { displayMode } = require('./display-mode');
+const { brightnessMenu } = require('./brightness');
 
 const check = process.argv.includes('--self-test');
 if (check) app.disableHardwareAcceleration();
@@ -17,7 +19,7 @@ app.setAppUserModelId('local.ai-status-panel');
 app.commandLine.appendSwitch('disable-background-networking');
 app.commandLine.appendSwitch('disable-component-update');
 const prefsFile = path.join(userData, 'window.json');
-let win, tray, collector, prefs;
+let win, tray, collector, prefs, mode, menu;
 let repositionTimer;
 let quitting = false;
 
@@ -25,23 +27,14 @@ function loadPreferences() {
   try { return preferences(JSON.parse(fs.readFileSync(prefsFile, 'utf8'))); }
   catch { return preferences(); }
 }
-function save() {
-  if (!win || win.isDestroyed() || win.isMinimized()) return;
-  const { x, y } = win.getBounds();
-  try { fs.writeFileSync(prefsFile, JSON.stringify(preferences({ ...prefs, x, y })), 'utf8'); }
+function persist() {
+  if (menu) menu.getMenuItemById('fullscreen').checked = mode.fullscreen();
+  try { fs.writeFileSync(prefsFile, JSON.stringify(preferences(prefs)), 'utf8'); }
   catch { /* The panel also works with a read-only profile. */ }
-}
-function place(primary = false) {
-  if (!win || win.isDestroyed() || win.isMinimized()) return;
-  const bounds = win.getBounds();
-  const display = primary ? screen.getPrimaryDisplay() : screen.getDisplayMatching(bounds);
-  const next = placement(display.workArea, primary ? null : bounds);
-  if (Object.keys(next).some(k => next[k] !== bounds[k])) win.setBounds(next);
-  save();
 }
 function delayedPlacement() {
   clearTimeout(repositionTimer);
-  repositionTimer = setTimeout(() => place(), 180);
+  repositionTimer = setTimeout(() => mode.place(), 180);
 }
 function show() {
   if (!win || win.isDestroyed()) return;
@@ -53,13 +46,20 @@ function trayMenu() {
     click(item) {
       prefs[key] = item.checked;
       action();
-      save();
+      mode.save();
     } });
   return Menu.buildFromTemplate([
     { label: '显示状态屏', click: show },
-    { label: '移回主屏', click() { show(); place(true); } },
+    { id: 'fullscreen', label: '全屏显示 (F11)', type: 'checkbox', checked: mode.fullscreen(), click: mode.toggle },
+    brightnessMenu(Menu, detail => {
+      if (!quitting && win && !win.isDestroyed()) {
+        dialog.showMessageBox(win, { type: 'warning', title: '微雪屏亮度', message: '未能调节亮度',
+          detail, buttons: ['知道了'] });
+      }
+    }),
+    { label: '移回主屏', click() { show(); mode.place(true); } },
     { type: 'separator' },
-    toggle('窗口置顶', 'pinned', () => win.setAlwaysOnTop(prefs.pinned)),
+    toggle('窗口置顶', 'pinned', mode.pin),
     toggle('匿名显示', 'anonymous', () => collector.configure()),
     toggle('陶土橙桌宠', 'clay', () => collector.configure()),
     { type: 'separator' },
@@ -76,8 +76,11 @@ async function start() {
   prefs = loadPreferences();
   const display = displayFor(screen.getAllDisplays(), screen.getPrimaryDisplay(), prefs);
   win = await createPanel(placement(display.workArea, prefs), prefs);
+  mode = displayMode(win, screen, prefs, persist);
+  win.webContents.on('before-input-event', mode.onInput);
   win.on('moved', delayedPlacement);
-  win.on('close', save);
+  win.on('restore', delayedPlacement);
+  win.on('close', mode.save);
   win.on('closed', () => { win = null; app.quit(); });
   screen.on('display-removed', delayedPlacement);
   screen.on('display-metrics-changed', delayedPlacement);
@@ -91,9 +94,14 @@ async function start() {
   });
   tray = new Tray(makeIcon());
   tray.setToolTip('AI 状态屏');
-  tray.setContextMenu(trayMenu());
+  menu = trayMenu();
+  tray.setContextMenu(menu);
+  win.webContents.on('context-menu', () => menu.popup({ window: win }));
   tray.on('click', show);
   show();
+  // The initial height can be clamped to the primary display's work area
+  // until Windows has placed the new window on the taller panel.
+  mode.place();
 }
 
 if (!check && !app.requestSingleInstanceLock()) app.quit();

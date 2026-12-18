@@ -16,6 +16,10 @@ function placement(area, point) {
 }
 
 function displayFor(displays, primary, point) {
+  // A previously saved position may now be occupied by an unrelated screen.
+  if (Number.isSafeInteger(point?.fullscreenDisplayId)) {
+    return displays.find(d => d.id === point.fullscreenDisplayId) || primary;
+  }
   return displays.find(({ workArea: a }) => point?.x >= a.x && point.x < a.x + a.width &&
     point.y >= a.y && point.y < a.y + a.height) || primary;
 }
@@ -25,6 +29,8 @@ function preferences(data = {}) {
     pinned: data?.pinned !== false,
     anonymous: data?.anonymous === true,
     clay: data?.clay === true,
+    ...(Number.isSafeInteger(data?.fullscreenDisplayId) && data.fullscreenDisplayId !== -1
+      ? { fullscreenDisplayId: data.fullscreenDisplayId } : {}),
     ...(Number.isInteger(data?.x) && Number.isInteger(data?.y) ? { x: data.x, y: data.y } : {})
   };
 }

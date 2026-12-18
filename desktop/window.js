@@ -2,6 +2,7 @@
 
 const { BrowserWindow, nativeImage } = require('electron');
 const path = require('node:path');
+const { pinWindow } = require('./display-mode');
 
 function makeIcon() {
   // Opaque pixel icon for the Windows notification area on light and dark taskbars.
@@ -21,7 +22,7 @@ function makeIcon() {
 
 async function createPanel(bounds, prefs, test = false) {
   const win = new BrowserWindow({
-    ...bounds, show: false, frame: false, resizable: false, maximizable: false, fullscreenable: false,
+    ...bounds, show: false, frame: false, resizable: false, maximizable: false, fullscreenable: true,
     thickFrame: false, alwaysOnTop: prefs.pinned, backgroundColor: '#e9e9e1',
     icon: makeIcon(), title: 'AI 状态屏', skipTaskbar: test,
     webPreferences: {
@@ -32,6 +33,10 @@ async function createPanel(bounds, prefs, test = false) {
   });
   win.removeMenu();
   const wc = win.webContents;
+  // Electron's native F11 mode does not change the page's CSS display-mode.
+  win.on('enter-full-screen', () => wc.send('panel:fullscreen', true));
+  win.on('leave-full-screen', () => wc.send('panel:fullscreen', false));
+  wc.on('did-finish-load', () => wc.send('panel:fullscreen', win.isFullScreen()));
   wc.setAudioMuted(true);
   wc.setWindowOpenHandler(() => ({ action: 'deny' }));
   wc.on('will-navigate', event => event.preventDefault());
@@ -42,10 +47,11 @@ async function createPanel(bounds, prefs, test = false) {
     (_details, callback) => callback({ cancel: true }));
   wc.on('before-input-event', (event, input) => {
     if (input.type !== 'keyDown') return;
-    if (input.key === 'Escape' || (input.control && input.key.toLowerCase() === 'q')) win.close();
+    if (input.control && input.key.toLowerCase() === 'q') win.close();
     if (input.control && ['+', '=', '-', '0', 'r', 'R'].includes(input.key)) event.preventDefault();
   });
   await win.loadFile(path.join(__dirname, 'panel.html'));
+  if (prefs.pinned !== win.isAlwaysOnTop()) pinWindow(win, prefs.pinned);
   return win;
 }
 

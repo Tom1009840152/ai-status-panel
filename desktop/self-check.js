@@ -5,12 +5,14 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
+const { execFileSync } = require('node:child_process');
+const { brightnessMenu } = require('./brightness');
 const { createPanel } = require('./window');
 const { monitor } = require('./monitor');
 const { frame, petDisplay } = require('./frame');
 const { statusNames } = require('../src/status');
 const { placement, preferences } = require('./layout');
-const { screen } = require('electron');
+const { screen, Menu } = require('electron');
 
 function ensure(condition, detail) {
   if (!condition) throw new Error('Check failed: ' + detail);
@@ -35,6 +37,27 @@ function sample(count, prefs) {
 
 async function verify(dir) {
   const report = { layouts: [] };
+  // Use a real native submenu but route every click to --preview. It exits
+  // before enumerating USB devices, even on a machine with a connected LCD.
+  const previews = [];
+  const brightness = brightnessMenu(Menu, msg => { throw new Error(msg); }, level => {
+    const out = execFileSync(path.join(__dirname, 'WaveshareBrightness.exe'), ['--preview', String(level)],
+      { windowsHide: true, encoding: 'utf8', timeout: 5000 });
+    const hex = n => n.toString(16).toUpperCase().padStart(2, '0');
+    const raw = Math.floor(level * 255 / 100);
+    const packet = '09-08-F7-' + hex(raw) + '-' + hex(255 - raw);
+    ensure(out.trim().split(/\r?\n/).join(',') === ['09-08-F7-00-FF', packet, packet].join(','), 'brightness packets');
+    previews.push(level);
+  });
+  const items = brightness.submenu.items;
+  ensure(items.length === 10 && items.every(item => !item.checked) && !previews.length, 'no automatic brightness');
+  for (const item of items) {
+    item.click();
+    await delay(0);
+    ensure(item.checked && items.filter(entry => entry.checked).length === 1, 'brightness checkbox');
+  }
+  ensure(previews.join() === '10,20,30,40,50,60,70,80,90,100', 'brightness menu levels');
+  report.brightnessPreview = previews;
   const prefs = preferences({ anonymous: true });
   const realBounds = placement(screen.getPrimaryDisplay().workArea);
   report.defaultSize = [realBounds.width, realBounds.height];
@@ -199,9 +222,11 @@ async function verify(dir) {
     }
   }
   try {
-    ensure(win.isAlwaysOnTop() && wc.isAudioMuted() && !win.isVisible(), 'pinned silent hidden window');
     report.pinned = win.isAlwaysOnTop();
     report.muted = wc.isAudioMuted();
+    ensure(report.pinned, 'window is not pinned');
+    ensure(report.muted, 'web contents are not muted');
+    ensure(!win.isVisible(), 'offscreen window is visible');
     const first = sample(6, prefs);
     await send(first);
     await verifyQuotas(first.quotas, ['green', 'yellow', 'red', 'green']);
@@ -258,6 +283,22 @@ async function verify(dir) {
       empty.pet === 'sleeping' && empty.petLoaded, 'empty state');
     await capture('empty');
     wc.setZoomFactor(1);
+    // The native window is exercised separately on Windows. Verify the same
+    // border and column layout on a landscape display without covering it.
+    win.setContentSize(1280, 720);
+    wc.send('panel:fullscreen', true);
+    await send(waiting);
+    const wide = await inspect();
+    const column = await exec(`(() => {
+      const r = document.body.getBoundingClientRect();
+      return { width: r.width, center: r.left + r.width / 2,
+        border: getComputedStyle(document.body).borderTopWidth };
+    })()`);
+    ensure(wide.noOverlap && wide.count === 6 && column.border === '0px' &&
+      Math.abs(column.width - wide.size[1] * 5 / 16) < 1 &&
+      Math.abs(column.center - wide.size[0] / 2) < 1, 'fullscreen column: ' + JSON.stringify(column));
+    report.fullscreenColumn = column;
+    wc.send('panel:fullscreen', false);
     for (const width of [realBounds.width, 200]) {
       win.setContentSize(width, width * 16 / 5);
       const stress = sample(6, prefs);

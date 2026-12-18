@@ -54,4 +54,9 @@ foreach ($dir in @('desktop','src')) {
         }
     }
 }
+# Compile the small Windows HID utility with the in-box .NET Framework compiler.
+$compiler = Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+$brightness = Join-Path $appDir 'desktop\WaveshareBrightness.exe'
+& $compiler /nologo /target:exe /platform:x64 /optimize+ "/out:$brightness" (Join-Path $root 'desktop\WaveshareBrightness.cs')
+if ($LASTEXITCODE -ne 0) { throw 'Could not compile the Waveshare brightness control.' }
 Write-Output $executable
