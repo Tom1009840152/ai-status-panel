@@ -18,7 +18,7 @@ function ensure(condition, detail) {
   if (!condition) throw new Error('Check failed: ' + detail);
 }
 
-function sample(count, prefs) {
+function sample(count) {
   const data = [
     ['排查订单超时', '订单中心', 'codex', 'ready', 750, 37],
     ['调整优惠规则', '订单中心', 'claude', 'input', 581, 41],
@@ -32,7 +32,7 @@ function sample(count, prefs) {
   return frame({ at, sources: { codex: { health: 'ok' }, claude: { health: 'ok' } },
     quotas: { codex: { fiveHour: null, weekly: 49, weeklyOnly: true }, claude: { fiveHour: 15, weekly: 51 } },
     tasks: data.slice(0, count).map(([title, project, source, status, started, age], i) =>
-      ({ key: 'A00' + i + 'EE', source, title, project, status, startedAt: at - started * 1000, statusAt: at - age * 1000 })) }, prefs);
+      ({ key: 'A00' + i + 'EE', source, title, project, status, startedAt: at - started * 1000, statusAt: at - age * 1000 })) });
 }
 
 async function verify(dir) {
@@ -87,7 +87,6 @@ async function verify(dir) {
     const visible = [...document.querySelectorAll('.task:not([hidden])')];
     const pet = rect(q('.ep-clawd')), balance = rect(q('#quotas'));
     const sprite = q('#pet-motion');
-    const monochrome = getComputedStyle(sprite).filter !== 'none';
     const meters = [...document.querySelectorAll('.meter')];
     const within = (a, b) => a.left >= b.left - 1 && a.right <= b.right + 1 &&
       a.top >= b.top - 1 && a.bottom <= b.bottom + 1;
@@ -113,14 +112,14 @@ async function verify(dir) {
       inert: !q('button, input, a, [contenteditable]') && !document.getAnimations().length,
       petLoaded: sprite.naturalWidth > 0 && sprite.src.startsWith('file:') &&
         sprite.getClientRects().length === 1 && !q('#pet-fallback').getClientRects().length &&
-        monochrome !== q('#paper').classList.contains('clay'),
+        getComputedStyle(sprite).filter === 'none',
       safe: typeof require === 'undefined' && typeof process === 'undefined' && Object.keys(window.panel).join() === 'listen',
       empty: !q('#empty').hidden, health: [q('#codex').dataset.health, q('#claude').dataset.health]
     };
   }.toString() + ')()');
   async function verifyPets() {
-    await send(sample(0, prefs));
-    const example = sample(2, { ...prefs, clay: true });
+    await send(sample(0));
+    const example = sample(2);
     const box = await exec(`(() => {
       const r = document.querySelector('.ep-clawd').getBoundingClientRect();
       return { x: Math.ceil(r.left), y: Math.ceil(r.top), width: Math.floor(r.width), height: Math.floor(r.height) };
@@ -178,13 +177,15 @@ async function verify(dir) {
       observer.observe(sprite, { attributes: true, attributeFilter: ['src'] });
       window.petObserver = observer;
     })()`);
-    await send({ ...display.last, clay: false, quotas: { codex: null, claude: null } });
+    await send({ ...display.last, quotas: { codex: null, claude: null } });
     ensure(await exec('window.petObserver.disconnect(); window.petReloads === 0'), 'same motion was restarted');
-    ensure((await inspect()).petLoaded, 'monochrome pet');
+    ensure((await inspect()).petLoaded, 'color pet after quota refresh');
     ensure(await exec(`(() => {
       const sprite = document.querySelector('#pet-motion');
       sprite.dispatchEvent(new Event('error'));
-      return !sprite.getClientRects().length && document.querySelector('#pet-fallback').getClientRects().length === 1;
+      const fallback = document.querySelector('#pet-fallback');
+      return !sprite.getClientRects().length && fallback.getClientRects().length === 1 &&
+        getComputedStyle(fallback.querySelector('path')).fill === 'rgb(215, 119, 87)';
     })()`), 'missing asset fallback');
     report.petFallback = true;
   }
@@ -227,7 +228,7 @@ async function verify(dir) {
     ensure(report.pinned, 'window is not pinned');
     ensure(report.muted, 'web contents are not muted');
     ensure(!win.isVisible(), 'offscreen window is visible');
-    const first = sample(6, prefs);
+    const first = sample(6);
     await send(first);
     await verifyQuotas(first.quotas, ['green', 'yellow', 'red', 'green']);
     const actual = await inspect();
@@ -242,7 +243,7 @@ async function verify(dir) {
     ensure(!quotaExample.isEmpty(), 'quota example');
     fs.writeFileSync(path.join(dir, 'quota-weekly-only.png'), quotaExample.toPNG());
     report.weeklyOnly = true;
-    const boundaries = sample(6, prefs);
+    const boundaries = sample(6);
     boundaries.quotas = { codex: { fiveHour: 19, weekly: 20 }, claude: { fiveHour: 50, weekly: 51 } };
     await send(boundaries);
     await verifyQuotas(boundaries.quotas, ['red', 'yellow', 'yellow', 'green']);
@@ -259,7 +260,7 @@ async function verify(dir) {
       win.setContentSize(realBounds.width, realBounds.height);
       wc.setZoomFactor(scale);
     }
-    const waiting = sample(6, { ...prefs, clay: true });
+    const waiting = sample(6);
     await send(waiting);
     const full = await inspect();
     report.layouts.push(full);
@@ -277,7 +278,7 @@ async function verify(dir) {
     const answered = await inspect();
     ensure(answered.pet === 'typing' && answered.petLoaded, 'all requests answered');
     report.waitSequence = [full.pet, question.pet, answered.pet];
-    await send(sample(0, prefs));
+    await send(sample(0));
     const empty = await inspect();
     ensure(empty.count === 0 && empty.empty && empty.petTop === full.petTop &&
       empty.pet === 'sleeping' && empty.petLoaded, 'empty state');
@@ -301,7 +302,7 @@ async function verify(dir) {
     wc.send('panel:fullscreen', false);
     for (const width of [realBounds.width, 200]) {
       win.setContentSize(width, width * 16 / 5);
-      const stress = sample(6, prefs);
+      const stress = sample(6);
       stress.rows[0].title = '校验多端工作流中的超长标题是否能被正确截断';
       stress.rows[0].project = 'production-platform-integration';
       stress.rows[0].suffix = '3F40';
@@ -311,7 +312,6 @@ async function verify(dir) {
       stress.claude = 'unavailable';
       stress.quotas.codex = { fiveHour: null, weekly: 0, stale: false };
       stress.quotas.claude = { fiveHour: 100, weekly: 51, stale: true };
-      stress.clay = true;
       await send(stress);
       await verifyQuotas(stress.quotas, ['none', 'red', 'green', 'green']);
       const narrow = await inspect();
@@ -320,7 +320,7 @@ async function verify(dir) {
       ensure(narrow.noOverlap && narrow.petLoaded && narrow.pet === 'security' && narrow.count === 6 &&
         narrow.size[0] === width, 'compact ' + JSON.stringify(narrow));
     }
-    const overflow = sample(7, prefs);
+    const overflow = sample(7);
     // The only approval is on page two, while page one contains a question.
     Object.assign(overflow.rows[4], { status: 'running', label: statusNames.running });
     Object.assign(overflow.rows[6], { status: 'approval', label: statusNames.approval });
@@ -334,13 +334,13 @@ async function verify(dir) {
     if (page.page === '1 / 2') { await delay(400); page = await inspect(); }
     ensure(page.count === 1 && page.page === '2 / 2' && page.pet === pageOne.pet, 'overflow page 2');
     report.pagination = true;
-    const hidden = sample(2, prefs);
+    const hidden = sample(2);
     hidden.rows.splice(0, 1);
     await send(hidden);
     const onlyInput = await inspect();
     ensure(onlyInput.statuses.join() === 'input' && onlyInput.pet === 'confused', 'selective removal');
     report.singleRemoval = true;
-    const disconnected = sample(0, prefs);
+    const disconnected = sample(0);
     disconnected.codex = disconnected.claude = 'unavailable';
     disconnected.quotas = { codex: null, claude: null };
     await send(disconnected);

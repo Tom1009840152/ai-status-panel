@@ -8,16 +8,16 @@ function monitor(prefs, publish) {
   let child, retry, received;
   let closed = false;
   const display = petDisplay(publish);
-  function offline() { display.send(unavailable(display.last, Date.now(), prefs)); }
+  function offline() { display.send(unavailable(display.last, Date.now())); }
   function configure() {
     const last = display.last;
     if (prefs.anonymous && last) {
       // Scrub immediately even if the child is busy or unavailable.
-      display.send({ ...last, clay: prefs.clay, rows: last.rows.map(t =>
+      display.send({ ...last, rows: last.rows.map(t =>
         ({ ...t, title: '任务 ' + t.key, suffix: '', project: '匿名项目' })) });
     }
     if (child?.connected) {
-      child.send({ anonymous: prefs.anonymous, clay: prefs.clay }, error => {
+      child.send({ anonymous: prefs.anonymous }, error => {
         if (error && !closed) offline();
       });
     }
@@ -35,7 +35,7 @@ function monitor(prefs, publish) {
       if (closed || worker !== child) return;
       received = Date.now();
       if (msg.failed) return offline();
-      if (msg.anonymous === prefs.anonymous && msg.frame) display.send({ ...msg.frame, clay: prefs.clay });
+      if (msg.anonymous === prefs.anonymous && msg.frame) display.send(msg.frame);
     });
     function lost() {
       if (closed || worker !== child) return;

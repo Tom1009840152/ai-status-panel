@@ -28,10 +28,10 @@ test('主屏和外接竖屏保持 5:16，窗口不会越过任务栏', () => {
 test('拔掉外接屏可恢复位置，只保存坐标和明确的偏好开关', () => {
   const options = preferences({ pinned: false, anonymous: true, clay: true, x: -565, y: 88,
     title: 'private', tasks: [1, 2] });
-  assert.deepEqual(options, { pinned: false, anonymous: true, clay: true, x: -565, y: 88 });
+  assert.deepEqual(options, { pinned: false, anonymous: true, x: -565, y: 88 });
   assert.equal(displayFor([primary, other], primary, options), other);
   assert.equal(displayFor([primary], primary, options), primary);
-  assert.deepEqual(preferences(null), { pinned: true, anonymous: false, clay: false });
+  assert.deepEqual(preferences(null), { pinned: true, anonymous: false });
   assert.deepEqual(preferences({ x: NaN, y: 10, anonymous: 'false' }), preferences());
 });
 
@@ -39,7 +39,7 @@ const task = { key: 'F5A001', title: '整理日志', source: 'claude', status: '
   startedAt: 100, statusAt: 200, project: '示例项目', body: 'SECRET_MESSAGE', path: 'ABSOLUTE_PATH' };
 function create(tasks) {
   return frame({ at: 800, tasks, sources: { codex: { health: 'partial', private: 'DO_NOT_SEND' },
-    claude: { health: 'ok' } } }, preferences());
+    claude: { health: 'ok' } } });
 }
 
 function petTest(t) {
@@ -55,7 +55,7 @@ function petTest(t) {
   return { display, frames, scene };
 }
 
-test('起飞和举杯各持续 15 秒，刷新与更换显示偏好不重置计时', t => {
+test('起飞和举杯各持续 15 秒，刷新与切换匿名显示不重置计时', t => {
   const { display, scene } = petTest(t);
   for (const [a, b, expected, after] of [
     ['running', 'ready', 'thinking'],
@@ -70,12 +70,11 @@ test('起飞和举杯各持续 15 秒，刷新与更换显示偏好不重置计�
     assert.equal(scene(a, b), expected);
     const rows = display.last.rows.toReversed().map(row => ({ ...row, title: '匿名', statusAt: 99 }));
     t.mock.timers.tick(14_999);
-    display.send({ rows, at: 900, clay: true });
+    display.send({ rows, at: 900 });
     assert.equal(display.last.pet, expected);
     t.mock.timers.tick(1);
     assert.equal(display.last.pet, after || expected);
     assert.deepEqual(display.last.rows, rows);
-    assert.equal(display.last.clay, true);
     assert.equal(scene(a, b), after || expected);
   }
 });
@@ -220,7 +219,7 @@ test('跨页授权优先于提问、起飞和完成，等待中不补播过去�
   assert.equal(scene(...firstPage, 'approval'), 'security');
   firstPage[1] = 'ready';
   assert.equal(scene(...firstPage, 'approval', 'running'), 'security');
-  display.send({ ...display.last, rows: display.last.rows.toReversed(), clay: true });
+  display.send({ ...display.last, rows: display.last.rows.toReversed() });
   assert.equal(display.last.pet, 'security');
   assert.equal(scene(...firstPage, 'running', 'running'), 'confused');
   firstPage[0] = 'running';
@@ -298,8 +297,8 @@ test('截断后可能相同的长标题保留各自短号', () => {
 
 test('采集器中断时保留已有行，重复断开不重置计时或制造完成', () => {
   const source = create([task, { ...task, status: 'ready', key: 'F20001' }]);
-  const first = unavailable(source, 1500, preferences());
-  const second = unavailable(first, 4000, preferences());
+  const first = unavailable(source, 1500);
+  const second = unavailable(first, 4000);
   assert.equal(second.codex, 'unavailable');
   assert.equal(second.claude, 'unavailable');
   assert.deepEqual(second.rows.map(t => t.status), ['unknown', 'unknown']);
@@ -310,26 +309,26 @@ test('采集器中断时保留已有行，重复断开不重置计时或制造�
 test('只有 Codex 的有效单周记录可在窗口显示无限，恢复 5 小时读数后移除标志', () => {
   const row = { fiveHour: null, weekly: 57, weeklyOnly: true };
   const data = { tasks: [], sources: { codex: {}, claude: {} }, quotas: { codex: row, claude: row } };
-  const first = frame(data, preferences());
+  const first = frame(data);
   assert.equal(first.quotas.codex.weeklyOnly, true);
   assert.equal(first.quotas.claude.weeklyOnly, undefined);
-  assert.equal(unavailable(first, 20, preferences()).quotas.codex, null);
+  assert.equal(unavailable(first, 20).quotas.codex, null);
   row.fiveHour = 0;
-  assert.deepEqual(frame(data, preferences()).quotas.codex, { fiveHour: 0, weekly: 57, stale: false });
+  assert.deepEqual(frame(data).quotas.codex, { fiveHour: 0, weekly: 57, stale: false });
 });
 
 test('额度只向窗口发送显示字段，断开后不显示旧值', () => {
   const quotas = { codex: { fiveHour: null, weekly: 58, stale: false, credits: 'PRIVATE' },
     claude: { fiveHour: 100, weekly: 0, stale: true, org: 'PRIVATE' }, other: 'PRIVATE' };
   const snapshot = { tasks: [], sources: { codex: {}, claude: {} }, quotas };
-  const next = frame(snapshot, preferences());
+  const next = frame(snapshot);
   assert.deepEqual(next.quotas, { codex: { fiveHour: null, weekly: 58, stale: false },
     claude: { fiveHour: 100, weekly: 0, stale: true } });
   assert.doesNotMatch(JSON.stringify(next), /PRIVATE/);
-  assert.deepEqual(unavailable(next, 5, preferences()).quotas, { codex: null, claude: null });
+  assert.deepEqual(unavailable(next, 5).quotas, { codex: null, claude: null });
   quotas.codex = { fiveHour: -1, weekly: '100' };
   quotas.claude = { fiveHour: 1.5, weekly: 101 };
-  assert.deepEqual(frame(snapshot, preferences()).quotas, { codex: null, claude: null });
+  assert.deepEqual(frame(snapshot).quotas, { codex: null, claude: null });
 });
 
 test('切换匿名模式保持采集器实例、会话代号和未读证据', () => {

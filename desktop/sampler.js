@@ -5,14 +5,13 @@ const { Probe } = require('../src/probe');
 const { frame } = require('./frame');
 
 const probe = new Probe();
-let prefs;
+let anonymous;
 let timer;
 function tick() {
   clearTimeout(timer);
   const start = performance.now();
   try {
-    const snapshot = probe.snapshot();
-    if (process.connected) process.send({ frame: frame(snapshot, prefs), anonymous: prefs.anonymous });
+    if (process.connected) process.send({ frame: frame(probe.snapshot()), anonymous });
   } catch {
     if (process.connected) process.send({ failed: true });
   }
@@ -20,8 +19,8 @@ function tick() {
 }
 
 process.on('message', options => {
-  prefs = { anonymous: options.anonymous === true, clay: options.clay === true };
-  probe.setLabels(!prefs.anonymous);
+  anonymous = options.anonymous === true;
+  probe.setLabels(!anonymous);
   tick();
 });
 process.on('disconnect', () => process.exit(0));

@@ -61,7 +61,6 @@ function trayMenu() {
     { type: 'separator' },
     toggle('窗口置顶', 'pinned', mode.pin),
     toggle('匿名显示', 'anonymous', () => collector.configure()),
-    toggle('陶土橙桌宠', 'clay', () => collector.configure()),
     { type: 'separator' },
     { label: '退出状态屏', click: () => app.quit() }
   ]);

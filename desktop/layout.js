@@ -28,7 +28,6 @@ function preferences(data = {}) {
   return {
     pinned: data?.pinned !== false,
     anonymous: data?.anonymous === true,
-    clay: data?.clay === true,
     ...(Number.isSafeInteger(data?.fullscreenDisplayId) && data.fullscreenDisplayId !== -1
       ? { fullscreenDisplayId: data.fullscreenDisplayId } : {}),
     ...(Number.isInteger(data?.x) && Number.isInteger(data?.y) ? { x: data.x, y: data.y } : {})

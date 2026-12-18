@@ -105,7 +105,6 @@
     if (pages > 1 && t - switched >= pageTime) { page = (page + 1) % pages; switched = t; }
     byId('pager').hidden = pages < 2;
     set(byId('pager'), (page + 1) + ' / ' + pages);
-    byId('paper').classList.toggle('clay', frame.clay);
     const empty = byId('empty');
     empty.hidden = !!frame.rows.length;
     set(empty, frame.codex === 'unavailable' && frame.claude === 'unavailable' ? '数据源不可用'

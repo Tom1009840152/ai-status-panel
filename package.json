@@ -1,7 +1,7 @@
 {
   "name": "ai-status-panel",
   "productName": "AI 状态屏",
-  "version": "0.4.7",
+  "version": "0.4.8",
   "main": "desktop/main.js",
   "private": true,
   "description": "Read-only desktop status panel for Codex and Claude Code on Windows",

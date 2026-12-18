@@ -5,8 +5,6 @@
   --sub:#474b45;
   --line:#a0a39a;
   --track:#c7cac0;
-  --claw:var(--ink);
-  --eyes:var(--paper);
   --sans:"Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI",sans-serif;
   --mono:"Cascadia Mono",Consolas,monospace;
   color-scheme:light;
@@ -30,7 +28,6 @@ html.fullscreen header {-webkit-app-region:no-drag;app-region:no-drag}
   isolation:isolate;position:relative;display:flex;flex-direction:column;
   padding:5.45cqw;line-height:1.2;
 }
-#paper.clay {--claw:#d77757;--eyes:#191b18}
 svg {display:block}
 .ep-grain {
   position:absolute;inset:0;width:100%;height:100%;z-index:1;opacity:.085;
@@ -122,7 +119,6 @@ header {
 /* Leave space for the exhaust below Clawd's feet. */
 #pet-motion[data-motion="rocket"] {bottom:-2.7cqw}
 #pet-motion[data-motion="sleeping"] {width:72cqw;left:calc(50% - 31.5cqw)}
-#paper:not(.clay) #pet-motion {filter:grayscale(1) contrast(1.15) brightness(.78)}
 #pet-fallback {position:absolute;width:28cqw;bottom:0;left:calc(50% - 14cqw)}
 #pet-motion:not([hidden]) + #pet-fallback {display:none}
 .ep-ground {position:absolute;inset:auto 0 0;width:100%;height:auto}

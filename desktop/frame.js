@@ -19,7 +19,7 @@ function displayQuota(row, source) {
 }
 
 // Only the display fields may reach the sandboxed renderer. Diagnostics stay in the sampler.
-function frame(snapshot, prefs) {
+function frame(snapshot) {
   const rows = snapshot.tasks.map(task => {
     const status = Object.hasOwn(statusNames, task.status) ? task.status : 'unknown';
     const match = / · ([A-F0-9]{4})$/.exec(task.title);
@@ -37,13 +37,13 @@ function frame(snapshot, prefs) {
       other.suffix = other.key.slice(0, 4);
     } else prefixes.set(prefix, t);
   }
-  return { at: snapshot.at, rows, clay: prefs.clay,
+  return { at: snapshot.at, rows,
     quotas: { codex: displayQuota(snapshot.quotas?.codex, 'codex'), claude: displayQuota(snapshot.quotas?.claude, 'claude') },
     codex: health(snapshot.sources.codex.health), claude: health(snapshot.sources.claude.health) };
 }
 
-function unavailable(previous, now, prefs) {
-  return { at: now, codex: 'unavailable', claude: 'unavailable', clay: prefs.clay,
+function unavailable(previous, now) {
+  return { at: now, codex: 'unavailable', claude: 'unavailable',
     quotas: { codex: null, claude: null },
     rows: (previous?.rows || []).map(t => ({ ...t, status: 'unknown', label: statusNames.unknown,
       statusAt: t.status === 'unknown' ? t.statusAt : now })) };
