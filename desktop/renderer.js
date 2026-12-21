@@ -5,6 +5,8 @@
   const list = byId('rows');
   const pad = n => String(n).padStart(2, '0');
   const clock = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
+  const weekdays = '日一二三四五六';
+  const resetNote = byId('weekly-reset');
   const health = { ok: '可读', partial: '部分可读', unavailable: '不可读' };
   const pageSize = 6;
   const pageTime = 8000;
@@ -71,6 +73,10 @@
   }
 
   function renderQuotas(next) {
+    const reset = new Date(next.quotas?.codex?.weeklyResetAt);
+    resetNote.hidden = !(reset > Date.now());
+    set(resetNote, resetNote.hidden ? '' :
+      pad(reset.getMonth() + 1) + '/' + pad(reset.getDate()) + ' 周' + weekdays[reset.getDay()] + ' ' + clock(reset) + ' 重置');
     for (const { source, row, brand, meters, note } of accounts) {
       const quota = next.quotas?.[source];
       row.dataset.health = next[source];
@@ -97,7 +103,7 @@
     const now = new Date();
     set(byId('clock'), clock(now));
     set(byId('day'), (now.getMonth() + 1) + '月' + now.getDate() + '日');
-    set(byId('weekday'), '星期' + '日一二三四五六'[now.getDay()]);
+    set(byId('weekday'), '星期' + weekdays[now.getDay()]);
     if (!frame) return;
     const t = performance.now();
     const count = Math.max(1, Math.ceil(frame.rows.length / pageSize));

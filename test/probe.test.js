@@ -218,6 +218,49 @@ test('Claude 会话聚焦互不影响，旧结果和上一轮快照不清除新�
   assert.equal(late.sources.claude.cleared, 0);
 });
 
+test('Claude 只撤下查看过的轮末追问，重启不重复提醒，新一轮正常显示', t => {
+  const f = fixture(t);
+  const p = new Probe(f.config);
+  f.cc('a', 1, { lastFocusedAt: at(5) });
+  p.snapshot(at(6));
+  const question = { turnOpenAt: null, lastTurnEdgeAt: at(4), lastAssistantUuid: 'msg',
+    postTurnSummary: { status_category: 'blocked', summarizes_uuid: 'msg', asks_user: true },
+    answerBox: { afterUuid: 'msg', ask: true } };
+  // The focus observed while running cannot also acknowledge the final question.
+  f.cc('a', 1, { ...question, lastFocusedAt: at(5) });
+  f.cc('b', 2, question);
+  const both = p.snapshot(at(7));
+  assert.deepEqual(both.tasks.map(t => t.status), ['input', 'input']);
+  f.cc('a', 1, { ...question, lastFocusedAt: at(8) });
+  const seen = p.snapshot(at(9));
+  assert.deepEqual(seen.tasks.map(t => t.key), [both.tasks[1].key]);
+  assert.equal(seen.sources.claude.cleared, 1);
+  assert.equal(p.snapshot(at(10)).sources.claude.cleared, 0);
+  const restarted = new Probe(f.config).snapshot(at(11));
+  assert.deepEqual(restarted.tasks.map(t => t.startedAt), [at(2)]);
+  assert.equal(restarted.sources.claude.cleared, 0);
+  f.cc('a', 12, { lastFocusedAt: at(8) });
+  assert.deepEqual(p.snapshot(at(13)).tasks.map(t => t.status), ['input', 'running']);
+});
+
+test('Claude 同一轮换成新的追问消息，不能沿用上一条消息的查看记录', t => {
+  const f = fixture(t);
+  const p = new Probe(f.config);
+  const followUp = (id, focus) => f.cc('a', 1, { turnOpenAt: null, lastTurnEdgeAt: at(3),
+    lastAssistantUuid: id, lastFocusedAt: focus,
+    postTurnSummary: { status_category: 'blocked', summarizes_uuid: id, asks_user: true } });
+  followUp('first', at(4));
+  assert.deepEqual(p.snapshot(at(5)).tasks, []);
+  followUp('second', at(4));
+  for (const n of [6, 7]) assert.equal(p.snapshot(at(n)).tasks[0].status, 'input');
+  followUp('second', at(8));
+  const seen = p.snapshot(at(9));
+  assert.deepEqual(seen.tasks, []);
+  assert.equal(seen.sources.claude.cleared, 1);
+  followUp('third', undefined);
+  assert.equal(p.snapshot(at(10)).tasks[0].status, 'input');
+});
+
 test('运行时首个完整回执已读，连续确认后只清除对应轮次，保留并行未读会话', t => {
   const f = fixture(t);
   f.codex('fast', 1);

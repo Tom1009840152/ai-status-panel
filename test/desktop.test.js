@@ -318,6 +318,19 @@ test('只有 Codex 的有效单周记录可在窗口显示无限，恢复 5 小�
   assert.deepEqual(frame(data).quotas.codex, { fiveHour: 0, weekly: 57, stale: false });
 });
 
+test('仅 Codex 周额度有效时向窗口传递重置时间', () => {
+  const row = { fiveHour: 80, weekly: 38, weeklyResetAt: 3600000 };
+  const data = { at: 1000, tasks: [], sources: { codex: {}, claude: {} }, quotas: { codex: row, claude: row } };
+  const { quotas } = frame(data);
+  assert.equal(quotas.codex.weeklyResetAt, row.weeklyResetAt);
+  assert.equal(quotas.claude.weeklyResetAt, undefined);
+  row.weeklyResetAt = 'invalid';
+  assert.equal(frame(data).quotas.codex.weeklyResetAt, undefined);
+  row.weeklyResetAt = 3600000;
+  row.weekly = null;
+  assert.equal(frame(data).quotas.codex.weeklyResetAt, undefined);
+});
+
 test('额度只向窗口发送显示字段，断开后不显示旧值', () => {
   const quotas = { codex: { fiveHour: null, weekly: 58, stale: false, credits: 'PRIVATE' },
     claude: { fiveHour: 100, weekly: 0, stale: true, org: 'PRIVATE' }, other: 'PRIVATE' };

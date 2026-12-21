@@ -31,13 +31,36 @@ test('Codex 按窗口分钟数识别额度，周额度在 primary 也不会误�
 test('只有明确的 Codex 单周窗口才能标为无 5 小时限制，不能把坏数据或重置当成无限', () => {
   const week = windowOf(10080, 100, now / 1000 + 10);
   const sample = codexQuota(usage(null, week), now);
-  assert.deepEqual(quotaView(sample, now), { fiveHour: null, weekly: 0, weeklyOnly: true, stale: false });
+  const expected = { fiveHour: null, weekly: 0, weeklyResetAt: now + 10000, stale: false };
+  assert.deepEqual(quotaView(sample, now), { ...expected, weeklyOnly: true });
   assert.equal(quotaView(sample, now + 10000), null);
   for (const other of [undefined, {}, windowOf(300, null), windowOf(300, 4, now / 1000), windowOf(60, 20)]) {
-    assert.deepEqual(view(usage(week, other)), { fiveHour: null, weekly: 0, stale: false });
+    assert.deepEqual(view(usage(week, other)), expected);
   }
   const claude = claudeQuota({ version: 2, samples: [{ t: now, u: { sd: 15 } }] }, now);
   assert.deepEqual(quotaView(claude, now), { fiveHour: null, weekly: 85, stale: false });
+});
+
+test('仅使用当前周窗口的重置时间，到期后不借用 5 小时窗口或推算下次时间', () => {
+  const short = windowOf(300, 20, now / 1000 + 7200);
+  const week = windowOf(10080, 62, now / 1000 + 3600);
+  const both = { fiveHour: 80, weekly: 38, stale: false };
+  const sample = codexQuota(usage(short, week), now);
+  assert.deepEqual(quotaView(sample, now), { ...both, weeklyResetAt: now + HOUR });
+  assert.deepEqual(quotaView(sample, now + HOUR), { fiveHour: 80, weekly: null, stale: true });
+  assert.deepEqual(view(usage(short, windowOf(10080, 62))), both);
+});
+
+test('Codex 重置时间从样本时刻算起，异常日期不会随样本变旧而重新出现', () => {
+  const sample = days => codexQuota(usage(windowOf(10080, 62, now / 1000 + days * 86400), null), now);
+  const later = now + 24 * HOUR;
+  assert.equal(quotaView(sample(7), later).weeklyResetAt, now + 168 * HOUR);
+  const invalid = sample(8);
+  for (const at of [now, later, later + HOUR]) {
+    const row = quotaView(invalid, at);
+    assert.equal(row.weekly, 38);
+    assert.equal(row.weeklyResetAt, undefined);
+  }
 });
 
 test('零用量和用尽都可显示，非法用量、错误时长和未来数据不伪造百分比', () => {

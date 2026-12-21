@@ -66,16 +66,22 @@ class Requests {
   }
 }
 
+function sameResult(previous, turn) {
+  return previous?.start === turn.start && previous.end === turn.end && previous.assistant === turn.assistant;
+}
+
 function inspect(o, req, previous, now) {
   const open = time(o.turnOpenAt);
   const start = open || time(o.latestUserFrameAt);
   if (!start) return null;
   const edge = time(o.lastTurnEdgeAt);
   const focus = time(o.lastFocusedAt);
+  const result = o.lastAssistantUuid;
   const same = previous?.start === start;
   const priorResult = same ? previous.priorResult
-    : previous?.assistant || (open && o.postTurnSummaryFor === o.lastAssistantUuid ? o.lastAssistantUuid : null);
-  const base = { start, focus, since: start, status: 'unknown', end: 0, priorResult,
+    : previous?.assistant || (open && o.postTurnSummaryFor === result ? result : null);
+  const base = { start, assistant: result, since: start, status: 'unknown', end: 0, priorResult,
+    receipt: same ? previous.receipt : null,
     focusWhileOpen: Math.max(same ? previous.focusWhileOpen || 0 : 0, open ? focus : 0) };
   if (open) {
     const ask = req.find(o.sessionId, start);
@@ -88,7 +94,6 @@ function inspect(o, req, previous, now) {
   if (!edge || edge < start) return base;
   base.end = base.since = edge;
   if (o.lastTurnCutShort === true) return { ...base, status: 'interrupted' };
-  const result = o.lastAssistantUuid;
   const summary = o.postTurnSummary;
   const linked = !!result && !!summary &&
     (summary.summarizes_uuid || o.postTurnSummaryFor) === result &&
@@ -96,15 +101,16 @@ function inspect(o, req, previous, now) {
   if (!linked || priorResult === result) return base;
   const category = summary.status_category;
   if (category === 'failed' || category === 'error') return { ...base, status: 'failed' };
-  if (summary.asks_user === true || (o.answerBox?.afterUuid === result && o.answerBox.ask)) {
-    return { ...base, status: 'input' };
+  const question = summary.asks_user === true || (o.answerBox?.afterUuid === result && o.answerBox.ask);
+  if (!question && !['completed', 'review_ready', 'blocked'].includes(category)) return base;
+  // A follow-up in a finished turn can be read without replying. Live requests
+  // are handled above and still need a response, withdrawal or end of turn.
+  // Retain the receipt across a temporarily missing summary. A replacement
+  // message needs a newer focus even if the turn timestamps are identical.
+  if (focus > edge && focus > base.focusWhileOpen && focus > (base.receipt?.focus || 0) && focus <= now) {
+    base.receipt = { start, end: edge, assistant: result, focus };
   }
-  if (!['completed', 'review_ready', 'blocked'].includes(category)) return base;
-  // A blocked summary alone does not imply a pending permission or question.
-  // A newer per-session focus timestamp is necessary to dismiss an actual result.
-  const seen = (same && previous.end === edge && previous.viewed) ||
-    (focus > edge && focus > base.focusWhileOpen && focus <= now);
-  return { ...base, status: 'ready', viewed: !!seen };
+  return { ...base, status: question ? 'input' : 'ready', viewed: sameResult(base.receipt, base) };
 }
 
 class Claude {
@@ -166,8 +172,7 @@ class Claude {
         info.scanned++;
         if (previous && turn.start < previous.start) continue;
         found.add(file);
-        turn.assistant = o.lastAssistantUuid;
-        if (turn.viewed && !previous?.viewed && previous?.status === 'ready') info.cleared++;
+        if (turn.viewed && previous?.viewed === false && sameResult(previous, turn)) info.cleared++;
         this.tracked.set(file, turn);
         if (turn.viewed) continue;
         const label = this.labels && ['auto', 'tool'].includes(o.titleSource) ? o.title : null;

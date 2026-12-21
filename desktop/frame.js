@@ -12,8 +12,9 @@ function displayQuota(row, source) {
   const weekly = percent(row?.weekly);
   if (fiveHour === null && weekly === null) return null;
   const view = { fiveHour, weekly, stale: row.stale === true };
-  if (source === 'codex' && row.weeklyOnly === true && row.fiveHour === null && weekly !== null) {
-    view.weeklyOnly = true;
+  if (source === 'codex' && weekly !== null) {
+    if (row.weeklyOnly === true && row.fiveHour === null) view.weeklyOnly = true;
+    if (Number.isSafeInteger(row.weeklyResetAt)) view.weeklyResetAt = row.weeklyResetAt;
   }
   return view;
 }

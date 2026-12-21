@@ -185,14 +185,30 @@ test('Claude 只在结果之后本会话获得新焦点时撤下，旧摘要、�
   assert.ok(!another.viewed);
 });
 
-test('Claude 明确提问在聚焦后仍保留，普通 blocked 摘要只提示查看', () => {
+test('Claude 本轮结束后的追问在查看后撤下，无需回复，旧焦点和未来时间无效', () => {
   const req = new Requests();
-  const session = { ...closed, lastFocusedAt: ts(10),
-    postTurnSummary: { status_category: 'blocked', asks_user: true } };
-  const row = inspect(session, req, null, ts(11));
-  assert.equal(row.status, 'input');
-  assert.ok(!row.viewed);
-  assert.equal(inspect({ ...session, postTurnSummary: { status_category: 'blocked' } }, req, null, ts(11)).status, 'ready');
+  for (const question of [
+    { postTurnSummary: { status_category: 'blocked', asks_user: true } },
+    { answerBox: { afterUuid: 'result', ask: true } }
+  ]) {
+    const session = { ...closed, ...question };
+    for (const lastFocusedAt of [undefined, ts(4), ts(5), ts(12)]) {
+      const row = inspect({ ...session, lastFocusedAt }, req, null, ts(11));
+      assert.equal(row.status, 'input');
+      assert.ok(!row.viewed);
+    }
+    const seen = inspect({ ...session, lastFocusedAt: ts(10) }, req, null, ts(11));
+    assert.ok(seen.viewed);
+    assert.ok(inspect(session, req, seen, ts(12)).viewed);
+    const gap = inspect({ ...session, postTurnSummary: null }, req, seen, ts(13));
+    assert.ok(inspect(session, req, gap, ts(14)).viewed);
+  }
+});
+
+test('Claude 普通 blocked 摘要和旧消息的答题框只提示查看', () => {
+  const session = { ...closed, postTurnSummary: { status_category: 'blocked' },
+    answerBox: { afterUuid: 'older', ask: true } };
+  assert.equal(inspect(session, new Requests(), null, ts(6)).status, 'ready');
 });
 
 test('Claude 同一会话先提问再申请授权，授权处理完后仍保留原问题', () => {

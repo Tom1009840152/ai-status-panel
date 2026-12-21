@@ -29,8 +29,12 @@ function sample(count) {
     ['同步设计文档', '文档站', 'claude', 'running', 76, 76]
   ];
   const at = Date.now();
+  const reset = new Date(at);
+  reset.setDate(reset.getDate() + 1);
+  reset.setHours(11, 25, 30, 0);
   return frame({ at, sources: { codex: { health: 'ok' }, claude: { health: 'ok' } },
-    quotas: { codex: { fiveHour: null, weekly: 49, weeklyOnly: true }, claude: { fiveHour: 15, weekly: 51 } },
+    quotas: { codex: { fiveHour: null, weekly: 49, weeklyOnly: true, weeklyResetAt: reset.getTime() },
+      claude: { fiveHour: 15, weekly: 51 } },
     tasks: data.slice(0, count).map(([title, project, source, status, started, age], i) =>
       ({ key: 'A00' + i + 'EE', source, title, project, status, startedAt: at - started * 1000, statusAt: at - age * 1000 })) });
 }
@@ -88,6 +92,7 @@ async function verify(dir) {
     const pet = rect(q('.ep-clawd')), balance = rect(q('#quotas'));
     const sprite = q('#pet-motion');
     const meters = [...document.querySelectorAll('.meter')];
+    const reset = q('#weekly-reset');
     const within = (a, b) => a.left >= b.left - 1 && a.right <= b.right + 1 &&
       a.top >= b.top - 1 && a.bottom <= b.bottom + 1;
     return {
@@ -106,7 +111,10 @@ async function verify(dir) {
         return within(rect(el), balance) && r('period').right < r('value').left &&
           r('value').bottom < r('track').top && r('track').bottom < pet.top &&
           el.scrollWidth <= el.clientWidth + 1 && rect(el.parentNode.querySelector('.brand')).right < rect(el).left;
-      }) && rect(q('#codex')).bottom < rect(q('#claude')).top &&
+      }) && (reset.hidden || (within(rect(reset), rect(q('#codex'))) &&
+        rect(reset).top > rect(q('#codex .meter:last-child .track')).bottom &&
+        Math.abs(rect(reset).right - rect(q('#codex .meter:last-child .track')).right) < 1)) &&
+        rect(q('#codex')).bottom < rect(q('#claude')).top &&
         rect(q('.accounts')).bottom < pet.top && pet.bottom < innerHeight &&
         rect(q('#clock')).right < rect(q('.date')).left,
       inert: !q('button, input, a, [contenteditable]') && !document.getAnimations().length,
@@ -190,6 +198,14 @@ async function verify(dir) {
     report.petFallback = true;
   }
   async function verifyQuotas(quotas, levels) {
+    const note = await exec("document.querySelector('#weekly-reset').innerText");
+    const reset = quotas.codex?.weeklyResetAt;
+    if (reset) {
+      const d = new Date(reset);
+      const day = d.toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' });
+      const time = d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+      ensure(note === day + ' 周' + '日一二三四五六'[d.getDay()] + ' ' + time + ' 重置', 'weekly reset label');
+    } else ensure(!note, 'old weekly reset label');
     const actual = await exec('(' + function () {
       return [...document.querySelectorAll('.meter')].map(m => ({
         text: m.querySelector('.value').textContent, state: m.dataset.state,
@@ -247,6 +263,7 @@ async function verify(dir) {
     boundaries.quotas = { codex: { fiveHour: 19, weekly: 20 }, claude: { fiveHour: 50, weekly: 51 } };
     await send(boundaries);
     await verifyQuotas(boundaries.quotas, ['red', 'yellow', 'yellow', 'green']);
+    report.weeklyReset = true;
     report.quotaColors = true;
     report.layouts.push(actual);
     await verifyPets();
@@ -311,7 +328,8 @@ async function verify(dir) {
       stress.rows[2].statusAt = Date.now() - 86400000 * 2;
       stress.codex = 'partial';
       stress.claude = 'unavailable';
-      stress.quotas.codex = { fiveHour: null, weekly: 0, stale: false };
+      stress.quotas.codex.weekly = 0;
+      delete stress.quotas.codex.weeklyOnly;
       stress.quotas.claude = { fiveHour: 100, weekly: 51, stale: true };
       await send(stress);
       await verifyQuotas(stress.quotas, ['none', 'red', 'green', 'green']);

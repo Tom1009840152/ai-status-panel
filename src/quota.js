@@ -72,6 +72,10 @@ function quotaView(sample, now) {
   if (fiveHour === null && weekly === null) return null;
   const view = { fiveHour, weekly, stale: age >= staleAfter };
   if (sample.weeklyOnly && weekly !== null && fiveHour === null) view.weeklyOnly = true;
+  const reset = sample.weekly?.resetAt;
+  if (weekly !== null && Number.isSafeInteger(reset) && reset > now && reset <= sample.at + durations.weekly) {
+    view.weeklyResetAt = reset;
+  }
   return view;
 }
 
