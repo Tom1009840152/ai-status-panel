@@ -64,7 +64,8 @@ header {
 [data-status="approval"] .status,[data-status="input"] .status {background:var(--ink);color:var(--paper)}
 [data-status="ready"] .status {box-shadow:inset 0 0 0 1px var(--ink)}
 [data-status="running"] .status {color:var(--sub);font-weight:540}
-[data-status="failed"] .status {box-shadow:inset 0 0 0 2px var(--ink)}
+[data-status="failed"] .status,[data-status="limited"] .status {box-shadow:inset 0 0 0 2px var(--ink)}
+[data-status="limited"] .status {font-size:4.75cqw}
 [data-status="unknown"] .status,[data-status="interrupted"] .status {color:var(--sub);border:1px dashed var(--sub);font-weight:540}
 .duration {font:500 5.15cqw/1.22 var(--mono);text-align:center;color:var(--sub);letter-spacing:-.12cqw;white-space:nowrap}
 #quotas {margin:0 1cqw;padding:4.5cqw 0 1cqw;flex:none}

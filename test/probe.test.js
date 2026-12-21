@@ -242,6 +242,65 @@ test('运行时首个完整回执已读，连续确认后只清除对应轮次�
   for (const s of [873, 874, 875]) assert.equal(p.snapshot(at(s)).tasks.length, 2);
 });
 
+test('Codex 已读的额度错误不因启动或会话设置更新重现，未读时标出原因', t => {
+  const f = fixture(t);
+  f.codex('limit', 1);
+  f.append('limit', event('task_complete', 'limit_1', 3, { last_agent_message: null,
+    error: { codex_error_info: 'usage_limit_exceeded', message: payload } }));
+  f.receipt('limit', false, 'seen');
+  const p = new Probe(f.config);
+  assert.deepEqual(p.snapshot(at(5)).tasks, []);
+  f.append('limit', event('thread_settings_applied', undefined, 200000));
+  f.db.prepare('UPDATE threads SET updated_at=?').run(at(200000) / 1000);
+  assert.deepEqual(p.snapshot(at(200001)).tasks, []);
+  f.receipt('limit', true, 'new');
+  const unread = p.snapshot(at(200002));
+  assert.equal(unread.tasks[0].status, 'limited');
+  assert.equal(unread.tasks[0].statusAt, at(3));
+  assert.match(format(unread), /额度用尽/);
+  assert.ok(!JSON.stringify(unread).includes(payload));
+  f.receipt('limit', false, 'read');
+  assert.deepEqual(p.snapshot(at(200003)).tasks, []);
+  const report = replay(f.config, at(200003));
+  assert.equal(report.codex.failed, 1);
+  assert.equal(report.codex.unknown, 0);
+});
+
+test('Codex 切账号时重复读到同一未读回执，不会把原账号的失败提醒交给新账号清除', t => {
+  const f = fixture(t);
+  f.codex('failed', 1);
+  const p = new Probe(f.config);
+  p.snapshot(at(2));
+  f.append('failed', event('task_complete', 'failed_1', 3, { error: { message: payload } }));
+  f.receipt('failed', true, 'pending');
+  assert.equal(p.snapshot(at(4)).tasks[0].status, 'failed');
+  f.unread([], 'second');
+  p.snapshot(at(5));
+  f.receipt('failed', false, 'seen');
+  for (const n of [6, 7]) assert.equal(p.snapshot(at(n)).tasks[0].status, 'failed');
+  f.unread([]);
+  const original = p.snapshot(at(8));
+  assert.equal(original.sources.codex.cleared, 1);
+  assert.deepEqual(original.tasks, []);
+});
+
+test('Codex 失败和空结果可由本轮连续回执撤下，超时的进行中任务仍保留', t => {
+  const f = fixture(t);
+  for (const id of ['failure', 'empty', 'idle']) f.codex(id, 1);
+  const p = new Probe(f.config);
+  p.snapshot(at(2));
+  f.append('failure', event('task_complete', 'failure_1', 3, { error: { message: payload } }));
+  f.append('empty', event('task_complete', 'empty_1', 3, { last_agent_message: null }));
+  const before = new Probe(f.config).snapshot(at(4));
+  assert.deepEqual(before.tasks.map(t => t.status).sort(), ['failed', 'running', 'unknown']);
+  for (const id of ['failure', 'empty', 'idle']) f.receipt(id, false, 'seen');
+  assert.equal(p.snapshot(at(3700)).tasks.length, 3);
+  const after = p.snapshot(at(3701));
+  assert.equal(after.sources.codex.cleared, 2);
+  assert.deepEqual(after.tasks.map(t => t.status), ['unknown']);
+  assert.equal(after.tasks[0].statusAt, at(3601));
+});
+
 test('Codex 全局快照只接受有效的同账号变化，归档和损坏不能算查看', t => {
   const f = fixture(t);
   f.codex('a', 1);

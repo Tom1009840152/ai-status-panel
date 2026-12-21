@@ -48,9 +48,15 @@ function codexEvent(state, entry) {
       t.end = Math.max(t.start, p.completed_at * 1000 || at);
       t.observedEnd = at;
       t.since = t.end;
-      t.phase = p.type === 'turn_aborted' ? 'interrupted'
-        : p.type === 'task_failed' ? 'failed'
-        : typeof p.last_agent_message === 'string' && p.last_agent_message.trim() ? 'ready' : 'unknown';
+      // task_complete can carry a terminal error, even with partial output.
+      // Keep only the specific flag needed by the panel, never the raw error.
+      if (p.type === 'turn_aborted') t.phase = 'interrupted';
+      else if (p.type === 'task_failed' || p.error) {
+        t.phase = 'failed';
+        t.usageLimitExceeded = p.error?.codex_error_info === 'usage_limit_exceeded';
+      } else {
+        t.phase = typeof p.last_agent_message === 'string' && p.last_agent_message.trim() ? 'ready' : 'unknown';
+      }
       t.asks.clear();
       break;
     case 'exec_approval_request':
@@ -107,7 +113,7 @@ function visibleState(t, now) {
   const ask = currentWait(t.asks);
   if (ask) return { status: ask.kind, since: ask.at };
   if (t.phase === 'running' && now - t.last >= HOUR) return { status: 'unknown', since: t.last + HOUR };
-  return { status: t.phase, since: t.since };
+  return { status: t.usageLimitExceeded ? 'limited' : t.phase, since: t.since };
 }
 
 module.exports = { codexEvent, codexLine, visibleState, currentWait };

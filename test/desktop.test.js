@@ -143,7 +143,7 @@ test('启动时已有的待查看、任务消失、失败和读取中断都不�
   assert.equal(scene('ready'), 'sleeping');
   assert.equal(scene('unknown'), 'sleeping');
   assert.equal(scene('ready'), 'sleeping');
-  for (const state of ['unknown', 'failed', 'interrupted']) {
+  for (const state of ['unknown', 'failed', 'limited', 'interrupted']) {
     scene('running');
     assert.equal(scene(state), 'sleeping');
   }
@@ -286,6 +286,7 @@ test('传给窗口的字段受限，状态变化不打乱开始时间', () => {
   assert.equal(data.claude, 'ok');
   assert.doesNotMatch(JSON.stringify(data), /SECRET_MESSAGE|ABSOLUTE_PATH|DO_NOT_SEND/);
   assert.equal(create([{ ...task, status: 'not-a-status' }]).rows[0].label, '未知');
+  assert.equal(create([{ ...task, source: 'codex', status: 'limited' }]).rows[0].label, '额度用尽');
 });
 
 test('截断后可能相同的长标题保留各自短号', () => {

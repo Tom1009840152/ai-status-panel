@@ -306,6 +306,7 @@ async function verify(dir) {
       stress.rows[0].title = '校验多端工作流中的超长标题是否能被正确截断';
       stress.rows[0].project = 'production-platform-integration';
       stress.rows[0].suffix = '3F40';
+      Object.assign(stress.rows[0], { status: 'limited', label: statusNames.limited });
       stress.rows[1].statusAt = Date.now() - 8120000;
       stress.rows[2].statusAt = Date.now() - 86400000 * 2;
       stress.codex = 'partial';

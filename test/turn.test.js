@@ -48,6 +48,25 @@ test('只有匹配当前轮次且有结果的完成事件才显示待查看，�
   assert.equal(s.turn.phase, 'failed');
 });
 
+test('Codex 仅从本轮终止事件识别额度用尽，其他失败不根据错误文本猜原因', () => {
+  const s = begin();
+  const error = { codex_error_info: 'usage_limit_exceeded', message: 'PRIVATE_ERROR' };
+  send(s, 1, 'error', { turn_id: 'one', error });
+  send(s, 2, 'task_complete', { turn_id: 'child', error });
+  assert.equal(visibleState(s.turn, ts(2)).status, 'running');
+  send(s, 3, 'task_complete', { turn_id: 'one', last_agent_message: null, error });
+  assert.equal(s.turn.phase, 'failed');
+  assert.deepEqual(visibleState(s.turn, ts(4)), { status: 'limited', since: ts(3) });
+  assert.doesNotMatch(JSON.stringify(s), /PRIVATE_ERROR/);
+  send(s, 5, 'task_started', { turn_id: 'two' });
+  send(s, 6, 'task_complete', { turn_id: 'two', last_agent_message: '部分输出',
+    error: { message: 'usage_limit_exceeded', codex_error_info: 'other' } });
+  assert.equal(visibleState(s.turn, ts(7)).status, 'failed');
+  send(s, 8, 'task_started', { turn_id: 'three' });
+  send(s, 9, 'task_complete', { turn_id: 'three', last_agent_message: '完成', error: null });
+  assert.equal(visibleState(s.turn, ts(10)).status, 'ready');
+});
+
 test('Codex 同一轮授权优先于异步提问，只消除已回复的请求', () => {
   const s = begin();
   send(s, 1, 'exec_approval_request', { call_id: 'p' });

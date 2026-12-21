@@ -63,6 +63,12 @@ function unreadSnapshot(root) {
   return domains.length === 1 ? domains[0] : null;
 }
 
+// Published turns can have an error or no final message. A timeout while
+// running is not a terminal event, even though it also displays as unknown.
+function canAcknowledge(t) {
+  return !!t.end && t.phase !== 'interrupted';
+}
+
 // Keep the thread-level unread edge separate from the exact turn receipt.
 // The client can publish and acknowledge a turn between two sampler ticks.
 function checkRead(state, row, global, startup) {
@@ -71,7 +77,7 @@ function checkRead(state, row, global, startup) {
   const previous = state.snapshot;
   state.snapshot = global ? { scope: global.scope, flag } : null;
   if (global) t.readScope ??= global.scope;
-  if (t.phase !== 'ready') return;
+  if (!canAcknowledge(t)) return;
   const matched = row.last_published_turn === t.id && !!row.revision;
   const unread = matched && !!row.first_unread_turn;
   const sameScope = global && previous?.scope === global.scope;
@@ -82,11 +88,14 @@ function checkRead(state, row, global, startup) {
     t.settledRead = false;
   }
   if (!sameScope) t.globalArmed = false;
-  if (t.receipt && matched && row.first_unread_turn === null && row.revision !== t.receipt &&
-      (!t.receiptScope || t.receiptScope === global?.scope)) t.viewed = true;
-  if (unread) {
+  // A shared catalog may repeat the same unread row after an account switch.
+  // Keep the revision and scope together until the original account returns.
+  const sameReceiptScope = !t.receiptScope || t.receiptScope === global?.scope;
+  if (sameReceiptScope && t.receipt && matched && row.first_unread_turn === null &&
+      row.revision !== t.receipt) t.viewed = true;
+  if (sameReceiptScope && unread) {
     t.receipt = row.revision;
-    t.receiptScope = global?.scope;
+    t.receiptScope ??= global?.scope ?? t.readScope;
   }
   if (global && flag && ((sameScope && previous.flag === false) || startup || (!previous && !t.checked))) {
     t.globalArmed = true;
@@ -184,7 +193,7 @@ class Codex {
           }
         }
         found.add(id);
-        if (t.phase === 'ready') {
+        if (canAcknowledge(t)) {
           if (row.last_published_turn === t.id) info.matched++;
           if ((row.last_published_turn === t.id && row.first_unread_turn) || global?.ids.has(id)) info.unread++;
         }
@@ -194,7 +203,7 @@ class Codex {
         state.display = null;
         if (t.viewed || t.baseline === 'quiet' || (t.end && t.end < this.started - WINDOW)) continue;
         const status = visibleState(t, now);
-        if (t.baseline === 'uncertain') status.status = 'unknown';
+        if (t.phase === 'ready' && t.baseline === 'uncertain') status.status = 'unknown';
         state.display = { id, cwd: state.cwd, label: row.label, start: t.start, ...status };
         tasks.push(state.display);
       } catch { info.errors++; }
