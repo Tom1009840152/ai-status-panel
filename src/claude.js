@@ -9,6 +9,7 @@ const { readClaudeQuota } = require('./quota');
 
 const time = t => Number.isSafeInteger(t) && t > 0 ? t : 0;
 const cleanId = /^local_[\w-]+$/;
+const INTERRUPTED_DISPLAY_MS = 30_000;
 
 function sessionFiles(root) {
   const files = [];
@@ -82,6 +83,7 @@ function inspect(o, req, previous, now) {
     : previous?.assistant || (open && o.postTurnSummaryFor === result ? result : null);
   const base = { start, assistant: result, since: start, status: 'unknown', end: 0, priorResult,
     receipt: same ? previous.receipt : null,
+    expired: same ? previous.expired === true : false,
     focusWhileOpen: Math.max(same ? previous.focusWhileOpen || 0 : 0, open ? focus : 0) };
   if (open) {
     const ask = req.find(o.sessionId, start);
@@ -93,7 +95,10 @@ function inspect(o, req, previous, now) {
   }
   if (!edge || edge < start) return base;
   base.end = base.since = edge;
-  if (o.lastTurnCutShort === true) return { ...base, status: 'interrupted' };
+  if (o.lastTurnCutShort === true) {
+    return { ...base, status: 'interrupted',
+      expired: base.expired || now - edge >= INTERRUPTED_DISPLAY_MS };
+  }
   const summary = o.postTurnSummary;
   const linked = !!result && !!summary &&
     (summary.summarizes_uuid || o.postTurnSummaryFor) === result &&
@@ -174,7 +179,7 @@ class Claude {
         found.add(file);
         if (turn.viewed && previous?.viewed === false && sameResult(previous, turn)) info.cleared++;
         this.tracked.set(file, turn);
-        if (turn.viewed) continue;
+        if (turn.viewed || turn.expired) continue;
         const label = this.labels && ['auto', 'tool'].includes(o.titleSource) ? o.title : null;
         turn.display = { id, cwd: localPath(o.originCwd) && o.originCwd || o.cwd,
           label, start: turn.start, status: turn.status, since: turn.since };

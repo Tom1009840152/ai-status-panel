@@ -243,6 +243,19 @@ test('Claude 只撤下查看过的轮末追问，重启不重复提醒，新一�
   assert.deepEqual(p.snapshot(at(13)).tasks.map(t => t.status), ['input', 'running']);
 });
 
+test('Claude 已中断从结束起显示 30 秒，重启不重计，新轮次重新显示', t => {
+  const f = fixture(t);
+  const p = new Probe(f.config);
+  f.cc('a', 1, { turnOpenAt: null, lastTurnEdgeAt: at(2), lastFocusedAt: at(2),
+    lastTurnCutShort: true, lastAssistantUuid: 'interrupted' });
+  assert.equal(p.snapshot(at(3)).tasks[0].status, 'interrupted');
+  assert.equal(p.snapshot(at(31)).tasks[0].status, 'interrupted');
+  assert.equal(p.snapshot(at(32)).tasks.length, 0);
+  assert.equal(new Probe(f.config).snapshot(at(33)).tasks.length, 0);
+  f.cc('a', 34);
+  assert.equal(p.snapshot(at(35)).tasks[0].status, 'running');
+});
+
 test('Claude 同一轮换成新的追问消息，不能沿用上一条消息的查看记录', t => {
   const f = fixture(t);
   const p = new Probe(f.config);
@@ -283,6 +296,70 @@ test('运行时首个完整回执已读，连续确认后只清除对应轮次�
   f.append('fast', event('task_started', 'fast_2', 871) +
     event('task_complete', 'fast_2', 872, { last_agent_message: payload }));
   for (const s of [873, 874, 875]) assert.equal(p.snapshot(at(s)).tasks.length, 2);
+});
+
+test('Codex 无未读标记的中断从结束起显示 30 秒，重启不重计，也不算已读', t => {
+  const f = fixture(t);
+  f.codex('previous', 1);
+  f.codex('first', 2);
+  f.codex('active', 3);
+  f.receipt('previous', false, 'old');
+  f.append('previous', event('task_started', 'previous_2', 4));
+  const p = new Probe(f.config);
+  p.snapshot(at(5));
+  f.append('previous', event('turn_aborted', 'previous_2', 6));
+  f.append('first', event('turn_aborted', 'first_1', 8));
+  const before = p.snapshot(at(36) - 1);
+  assert.deepEqual(before.tasks.map(x => x.status), ['interrupted', 'running', 'interrupted']);
+  assert.equal(before.tasks[2].statusAt, at(6));
+  const expired = p.snapshot(at(36));
+  assert.deepEqual(expired.tasks.map(x => x.startedAt), [at(2), at(3)]);
+  assert.equal(expired.sources.codex.cleared, 0);
+  const restarted = new Probe(f.config);
+  assert.deepEqual(restarted.snapshot(at(37)).tasks.map(x => x.status), ['interrupted', 'running']);
+  assert.deepEqual(restarted.snapshot(at(38)).tasks.map(x => x.status), ['running']);
+  assert.deepEqual(new Probe(f.config).snapshot(at(72000)).tasks.map(x => x.startedAt), [at(3)]);
+  f.append('first', event('task_started', 'first_2', 39));
+  assert.deepEqual(p.snapshot(at(40)).tasks.map(x => x.startedAt), [at(3), at(39)]);
+});
+
+test('Codex 中断时仍有未读标记则保留，迟到的未读可恢复提醒，查看后按会话撤下', t => {
+  const f = fixture(t);
+  for (const id of ['receipt', 'global', 'late']) {
+    f.codex(id, 1);
+    f.append(id, event('turn_aborted', id + '_1', 2));
+  }
+  f.receipt('receipt', true, 'pending');
+  f.unread(['global']);
+  const p = new Probe(f.config);
+  const pending = p.snapshot(at(100));
+  assert.deepEqual(pending.tasks.map(x => x.status), ['interrupted', 'interrupted']);
+  f.unread(['global', 'late']);
+  assert.equal(p.snapshot(at(101)).tasks.length, 3);
+  f.receipt('receipt', false, 'seen');
+  f.unread(['late']);
+  const remaining = p.snapshot(at(102));
+  assert.equal(remaining.sources.codex.cleared, 2);
+  assert.equal(remaining.tasks.length, 1);
+  assert.ok(!pending.tasks.some(x => x.key === remaining.tasks[0].key));
+  f.unread([]);
+  assert.deepEqual(p.snapshot(at(103)).tasks, []);
+});
+
+test('Codex 缺失未读快照或切账号不触发中断超时，撤下后断连不重现', t => {
+  const f = fixture(t);
+  f.codex('a', 1);
+  const p = new Probe(f.config);
+  p.snapshot(at(2));
+  f.append('a', event('turn_aborted', 'a_1', 3));
+  f.global.exec("UPDATE settings SET value='invalid'");
+  assert.equal(p.snapshot(at(34)).tasks[0].status, 'interrupted');
+  f.unread([], 'other');
+  assert.equal(p.snapshot(at(35)).tasks[0].status, 'interrupted');
+  f.unread([]);
+  assert.deepEqual(p.snapshot(at(36)).tasks, []);
+  f.global.exec("UPDATE settings SET value='invalid'");
+  assert.deepEqual(p.snapshot(at(37)).tasks, []);
 });
 
 test('Codex 已读的额度错误不因启动或会话设置更新重现，未读时标出原因', t => {

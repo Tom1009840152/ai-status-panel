@@ -9,6 +9,7 @@ const { codexLine, visibleState } = require('./turn');
 const desktop = /^(Codex Desktop|codex_work_desktop)$/i;
 const validId = /^[\w-]{1,100}$/;
 const digest = value => createHash('sha256').update(value).digest('hex');
+const INTERRUPTED_DISPLAY_MS = 30_000;
 
 function catalog(root, labels) {
   const names = children(root, 'file').filter(f => /^state_\d+\.sqlite$/.test(f));
@@ -63,21 +64,15 @@ function unreadSnapshot(root) {
   return domains.length === 1 ? domains[0] : null;
 }
 
-// Published turns can have an error or no final message. A timeout while
-// running is not a terminal event, even though it also displays as unknown.
-function canAcknowledge(t) {
-  return !!t.end && t.phase !== 'interrupted';
-}
-
 // Keep the thread-level unread edge separate from the exact turn receipt.
 // The client can publish and acknowledge a turn between two sampler ticks.
-function checkRead(state, row, global, startup) {
+function checkRead(state, row, global, startup, now = Date.now()) {
   const t = state.turn;
   const flag = global?.ids.has(row.id);
   const previous = state.snapshot;
   state.snapshot = global ? { scope: global.scope, flag } : null;
   if (global) t.readScope ??= global.scope;
-  if (!canAcknowledge(t)) return;
+  if (!t.end) return;
   const matched = row.last_published_turn === t.id && !!row.revision;
   const unread = matched && !!row.first_unread_turn;
   const sameScope = global && previous?.scope === global.scope;
@@ -102,6 +97,13 @@ function checkRead(state, row, global, startup) {
   }
   t.checked = true;
   if (sameScope && previous.flag && !flag && t.globalArmed && !unread) t.viewed = true;
+  // Aborts often leave the previous turn's receipt in place or publish none.
+  // Expire only the display, never infer a read. A late unread can bring it back.
+  if (t.phase === 'interrupted' && !t.receipt && !t.globalArmed) {
+    if (flag || row.first_unread_turn) t.baseline = 'pending';
+    else if (originalScope && now - t.end >= INTERRUPTED_DISPLAY_MS) t.baseline = 'quiet';
+    return;
+  }
   if (startup) {
     // Do not replay results already read before launch as new notifications.
     t.baseline = unread || flag ? 'pending' : matched && row.first_unread_turn === null ? 'quiet' : 'uncertain';
@@ -193,12 +195,13 @@ class Codex {
           }
         }
         found.add(id);
-        if (canAcknowledge(t)) {
+        if (t.end) {
           if (row.last_published_turn === t.id) info.matched++;
           if ((row.last_published_turn === t.id && row.first_unread_turn) || global?.ids.has(id)) info.unread++;
         }
         const viewed = t.viewed;
-        checkRead(state, row, global, !previous && t.observedEnd && t.observedEnd < this.started);
+        const startup = !previous && t.observedEnd && t.observedEnd < this.started;
+        checkRead(state, row, global, startup, now);
         if (!viewed && t.viewed) info.cleared++;
         state.display = null;
         if (t.viewed || t.baseline === 'quiet' || (t.end && t.end < this.started - WINDOW)) continue;

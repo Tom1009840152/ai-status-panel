@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -25 45 45" width="500" height="500">
+  <defs>
+    <style>
+      .dc-body { transform-origin: 7.5px 15px; animation: dc-droop 3s infinite ease-in-out; }
+      .dc-eyes { animation: dc-look 3s infinite; }
+      .dc-w3 { animation: dc-s3 3s infinite; }
+      .dc-w2 { animation: dc-s2 3s infinite; }
+      .dc-w1 { animation: dc-s1 3s infinite; }
+      .dc-x { animation: dc-fail 3s infinite; }
+      .dc-blink { transform-origin: 7.5px 9px; animation: dc-bl 4s infinite; }
+      @keyframes dc-bl { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+      @keyframes dc-droop { 0%, 80% { transform: scaleY(1); } 88%, 100% { transform: scaleY(0.94); } }
+      @keyframes dc-look { 0%, 80% { transform: translateY(-1px); } 88%, 100% { transform: translateY(1px); } }
+      @keyframes dc-s3 { 0%, 30% { opacity: 1; } 31%, 100% { opacity: 0.15; } }
+      @keyframes dc-s2 { 0%, 55% { opacity: 1; } 56%, 100% { opacity: 0.15; } }
+      @keyframes dc-s1 { 0%, 80% { opacity: 1; } 81%, 100% { opacity: 0.15; } }
+      @keyframes dc-fail { 0%, 80% { opacity: 0; } 81%, 100% { opacity: 1; } }
+    </style>
+  </defs>
+  <rect x="3" y="15" width="9" height="1" fill="#000" opacity="0.5"/>
+  <g fill="#90A4AE">
+    <g class="dc-w3">
+      <rect x="5" y="-9" width="5" height="1"/>
+      <rect x="4" y="-8" width="1" height="1"/>
+      <rect x="10" y="-8" width="1" height="1"/>
+      <rect x="3" y="-7" width="1" height="1"/>
+      <rect x="11" y="-7" width="1" height="1"/>
+    </g>
+    <g class="dc-w2">
+      <rect x="6" y="-6" width="3" height="1"/>
+      <rect x="5" y="-5" width="1" height="1"/>
+      <rect x="9" y="-5" width="1" height="1"/>
+    </g>
+    <g class="dc-w1">
+      <rect x="7" y="-3" width="1" height="1"/>
+    </g>
+  </g>
+  <g class="dc-x" fill="#F44336">
+    <rect x="14" y="-9" width="1" height="1"/>
+    <rect x="16" y="-9" width="1" height="1"/>
+    <rect x="15" y="-8" width="1" height="1"/>
+    <rect x="14" y="-7" width="1" height="1"/>
+    <rect x="16" y="-7" width="1" height="1"/>
+  </g>
+  <g class="dc-body">
+    <g fill="#DE886D">
+      <rect x="3" y="13" width="1" height="2"/>
+      <rect x="5" y="13" width="1" height="2"/>
+      <rect x="9" y="13" width="1" height="2"/>
+      <rect x="11" y="13" width="1" height="2"/>
+      <rect x="2" y="6" width="11" height="7"/>
+      <rect x="0" y="9" width="2" height="2"/>
+      <rect x="13" y="9" width="2" height="2"/>
+    </g>
+    <g class="dc-eyes">
+      <g class="dc-blink" fill="#000">
+        <rect x="4" y="8" width="1" height="2"/>
+        <rect x="10" y="8" width="1" height="2"/>
+      </g>
+    </g>
+  </g>
+</svg>

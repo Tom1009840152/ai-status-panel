@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -25 45 45" width="500" height="500">
+  <defs>
+    <style>
+      .wcf-body { transform-origin: 7.5px 15px; animation: wcf-tilt 4s infinite ease-in-out; }
+      .wcf-eyes { animation: wcf-look 4s infinite ease-in-out; }
+      .wcf-ar { transform-origin: 13px 10px; animation: wcf-scratch 0.3s infinite alternate; }
+      .wcf-q1, .wcf-q2 { animation: wcf-pop 4s infinite ease-out; }
+      .wcf-q2 { animation-delay: -2s; }
+      .wcf-blink { transform-origin: 7.5px 9px; animation: wcf-bl 4s infinite; }
+      @keyframes wcf-bl { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+      @keyframes wcf-tilt { 0%, 100% { transform: rotate(0deg); } 20%, 40% { transform: rotate(-5deg); } 60%, 80% { transform: rotate(5deg); } }
+      @keyframes wcf-look { 0%, 100% { transform: translateX(0); } 20%, 40% { transform: translateX(-1px); } 60%, 80% { transform: translateX(1px); } }
+      @keyframes wcf-scratch { from { transform: rotate(-50deg); } to { transform: rotate(-70deg); } }
+      @keyframes wcf-pop { 0%, 10% { opacity: 0; transform: translateY(2px); } 20%, 40% { opacity: 1; transform: translateY(0); } 50%, 100% { opacity: 0; transform: translateY(-2px); } }
+    </style>
+  </defs>
+  <rect x="3" y="15" width="9" height="1" fill="#000" opacity="0.5"/>
+  <g class="wcf-q1" fill="#FFB300">
+    <rect x="-6" y="-1" width="3" height="1"/>
+    <rect x="-4" y="0" width="1" height="1"/>
+    <rect x="-5" y="1" width="1" height="1"/>
+    <rect x="-5" y="3" width="1" height="1"/>
+  </g>
+  <g class="wcf-q2" fill="#FFB300">
+    <rect x="18" y="-3" width="3" height="1"/>
+    <rect x="20" y="-2" width="1" height="1"/>
+    <rect x="19" y="-1" width="1" height="1"/>
+    <rect x="19" y="1" width="1" height="1"/>
+  </g>
+  <g class="wcf-body">
+    <g fill="#DE886D">
+      <rect x="3" y="13" width="1" height="2"/>
+      <rect x="5" y="13" width="1" height="2"/>
+      <rect x="9" y="13" width="1" height="2"/>
+      <rect x="11" y="13" width="1" height="2"/>
+      <rect x="2" y="6" width="11" height="7"/>
+      <rect x="0" y="9" width="2" height="2"/>
+      <g class="wcf-ar">
+        <rect x="13" y="9" width="2" height="2"/>
+      </g>
+    </g>
+    <g class="wcf-eyes">
+      <g class="wcf-blink" fill="#000">
+        <rect x="4" y="8" width="1" height="2"/>
+        <rect x="10" y="8" width="1" height="2"/>
+      </g>
+    </g>
+  </g>
+</svg>

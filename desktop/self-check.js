@@ -68,7 +68,14 @@ async function verify(dir) {
   const win = await createPanel(realBounds, prefs, true);
   const wc = win.webContents;
   const exec = js => wc.executeJavaScript(js);
-  const display = petDisplay(next => wc.send('panel:frame', next));
+  const display = petDisplay(next => wc.send('panel:frame', next), {
+    rotationMinutes: 5,
+    base: {
+      zero: ['sleeping'], one: ['working-streaming'], two: ['coding'],
+      three: ['working-context-full'], four: ['working-typing'], fivePlus: ['working-overheated']
+    },
+    special: { approval: 'security', input: 'confused', completed: 'trophy', parallelStart: 'rocket' }
+  });
   const send = async data => {
     display.send(data);
     await delay(160);
@@ -135,10 +142,10 @@ async function verify(dir) {
     report.pets = [];
     report.afterTrophy = [];
     for (const [left, right, motion, after] of [
-      ['running', 'ready', 'thinking'], ['running', 'running', 'rocket', 'typing'],
-      ['running', 'approval', 'security'], ['running', 'running', 'building'],
-      ['ready', 'running', 'trophy', 'typing'], ['ready', 'input', 'confused'],
-      ['ready', 'running', 'typing'], ['ready', 'ready', 'trophy', 'sleeping'],
+      ['running', 'ready', 'working-streaming'], ['running', 'running', 'rocket', 'coding'],
+      ['running', 'approval', 'security'], ['running', 'running', 'coding'],
+      ['ready', 'running', 'trophy', 'working-streaming'], ['ready', 'input', 'confused'],
+      ['ready', 'running', 'working-streaming'], ['ready', 'ready', 'trophy', 'sleeping'],
       ['ready', 'ready', 'sleeping']
     ]) {
       const rows = example.rows.map((row, i) => {
@@ -164,7 +171,7 @@ async function verify(dir) {
       report.pets.push(motion);
       fs.writeFileSync(path.join(dir, 'pet-' + motion + '.png'), initial.toPNG());
       if (after) {
-        if (after === 'typing') await capture(motion);
+        if (after === 'working-streaming') await capture(motion);
         // Check each path against the real timer, including a late refresh
         // and expiry without another sample from the worker.
         await delay(Math.max(0, 14_000 - (performance.now() - started)));
@@ -293,7 +300,7 @@ async function verify(dir) {
     await capture('six-input');
     await resume('input');
     const answered = await inspect();
-    ensure(answered.pet === 'typing' && answered.petLoaded, 'all requests answered');
+    ensure(answered.pet === 'working-typing' && answered.petLoaded, 'all requests answered');
     report.waitSequence = [full.pet, question.pet, answered.pet];
     await send(sample(0));
     const empty = await inspect();

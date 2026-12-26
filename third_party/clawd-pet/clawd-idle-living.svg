@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -25 45 45" width="500" height="500">
+  <defs>
+    <style>
+      .idl-body { transform-origin: 7.5px 15px; animation: idl-breathe 3s infinite ease-in-out; }
+      .idl-shadow { transform-origin: 7.5px 15.5px; animation: idl-sh 3s infinite ease-in-out; }
+      .idl-eyes { animation: idl-look 6s infinite ease-in-out; }
+      .idl-ar { transform-origin: 13px 10px; animation: idl-fidget 6s infinite ease-in-out; }
+      .idl-lb { animation: idl-tap 6s infinite; }
+      .idl-blink { transform-origin: 7.5px 9px; animation: idl-bl 4s infinite; }
+      @keyframes idl-bl { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+      @keyframes idl-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.02, 0.97); } }
+      @keyframes idl-sh { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(1.04); } }
+      @keyframes idl-look { 0%, 40%, 85%, 100% { transform: translateX(0); } 45%, 60% { transform: translateX(1px); } 65%, 80% { transform: translateX(-1px); } }
+      @keyframes idl-fidget { 0%, 70%, 90%, 100% { transform: rotate(0deg); } 75%, 85% { transform: rotate(-40deg); } 80% { transform: rotate(-20deg); } }
+      @keyframes idl-tap { 0%, 20%, 30%, 40%, 100% { transform: translateY(0); } 25%, 35% { transform: translateY(-1px); } }
+    </style>
+  </defs>
+  <rect class="idl-shadow" x="3" y="15" width="9" height="1" fill="#000" opacity="0.5"/>
+  <g class="idl-body">
+    <g fill="#DE886D">
+      <rect x="3" y="13" width="1" height="2"/>
+      <rect x="9" y="13" width="1" height="2"/>
+      <g class="idl-lb">
+        <rect x="5" y="13" width="1" height="2"/>
+        <rect x="11" y="13" width="1" height="2"/>
+      </g>
+      <rect x="2" y="6" width="11" height="7"/>
+      <rect x="0" y="9" width="2" height="2"/>
+      <g class="idl-ar">
+        <rect x="13" y="9" width="2" height="2"/>
+      </g>
+    </g>
+    <g class="idl-eyes">
+      <g class="idl-blink" fill="#000">
+        <rect x="4" y="8" width="1" height="2"/>
+        <rect x="10" y="8" width="1" height="2"/>
+      </g>
+    </g>
+  </g>
+</svg>

@@ -45,7 +45,14 @@ function create(tasks) {
 function petTest(t) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const frames = [];
-  const display = petDisplay(next => frames.push(next));
+  const display = petDisplay(next => frames.push(next), {
+    rotationMinutes: 5,
+    base: {
+      zero: ['sleeping'], one: ['working-streaming'], two: ['coding'],
+      three: ['working-context-full'], four: ['working-typing'], fivePlus: ['working-overheated']
+    },
+    special: { approval: 'security', input: 'confused', completed: 'trophy', parallelStart: 'rocket' }
+  });
   t.after(() => display.close());
   function scene(...statuses) {
     const rows = statuses.map((status, i) => ({ key: String(i), status, startedAt: 100 + i }));
@@ -58,13 +65,13 @@ function petTest(t) {
 test('起飞和举杯各持续 15 秒，刷新与切换匿名显示不重置计时', t => {
   const { display, scene } = petTest(t);
   for (const [a, b, expected, after] of [
-    ['running', 'ready', 'thinking'],
-    ['running', 'running', 'rocket', 'typing'],
+    ['running', 'ready', 'working-streaming'],
+    ['running', 'running', 'rocket', 'coding'],
     ['running', 'approval', 'security'],
-    ['running', 'running', 'building'],
-    ['ready', 'running', 'trophy', 'typing'],
+    ['running', 'running', 'coding'],
+    ['ready', 'running', 'trophy', 'working-streaming'],
     ['ready', 'input', 'confused'],
-    ['ready', 'running', 'typing'],
+    ['ready', 'running', 'working-streaming'],
     ['ready', 'ready', 'trophy', 'sleeping']
   ]) {
     assert.equal(scene(a, b), expected);
@@ -81,7 +88,7 @@ test('起飞和举杯各持续 15 秒，刷新与切换匿名显示不重置计�
 
 test('已有任务继续运行时才起飞，连续加入的新任务从最后一次开始计满 15 秒', t => {
   const { scene, display } = petTest(t);
-  assert.equal(scene('running'), 'thinking');
+  assert.equal(scene('running'), 'working-streaming');
   assert.equal(scene('running', 'running'), 'rocket');
   t.mock.timers.tick(10_000);
   assert.equal(scene('running', 'running', 'running'), 'rocket');
@@ -90,8 +97,8 @@ test('已有任务继续运行时才起飞，连续加入的新任务从最后�
   t.mock.timers.tick(9999);
   assert.equal(scene('running', 'running', 'running'), 'rocket');
   t.mock.timers.tick(1);
-  assert.equal(display.last.pet, 'typing');
-  assert.equal(scene('running', 'running', 'running'), 'typing');
+  assert.equal(display.last.pet, 'working-context-full');
+  assert.equal(scene('running', 'running', 'running'), 'working-context-full');
   const rows = display.last.rows.slice();
   rows[1] = { ...rows[1], startedAt: 120 };
   display.send({ rows });
@@ -100,14 +107,14 @@ test('已有任务继续运行时才起飞，连续加入的新任务从最后�
 
 test('启动、任务减少、状态恢复和授权后继续都不会误触发起飞', t => {
   const { scene } = petTest(t);
-  assert.equal(scene('running', 'running', 'running'), 'typing');
-  assert.equal(scene('running', 'running'), 'typing');
-  assert.equal(scene('running', 'unknown'), 'thinking');
-  assert.equal(scene('running', 'running'), 'typing');
+  assert.equal(scene('running', 'running', 'running'), 'working-context-full');
+  assert.equal(scene('running', 'running'), 'coding');
+  assert.equal(scene('running', 'unknown'), 'working-streaming');
+  assert.equal(scene('running', 'running'), 'coding');
   assert.equal(scene('running', 'approval'), 'security');
-  assert.equal(scene('running', 'running'), 'building');
+  assert.equal(scene('running', 'running'), 'coding');
   assert.equal(scene('running', 'input'), 'confused');
-  assert.equal(scene('running', 'running'), 'typing');
+  assert.equal(scene('running', 'running'), 'coding');
 });
 
 test('起飞中有任务完成立即改为举杯，原倒计时不能打断庆祝', t => {
@@ -121,7 +128,7 @@ test('起飞中有任务完成立即改为举杯，原倒计时不能打断庆�
   t.mock.timers.tick(11_999);
   assert.equal(display.last.pet, 'trophy');
   t.mock.timers.tick(1);
-  assert.deepEqual(frames.map(f => f.pet), ['thinking', 'rocket', 'trophy', 'typing']);
+  assert.deepEqual(frames.map(f => f.pet), ['working-streaming', 'rocket', 'trophy', 'coding']);
 });
 
 test('起飞期间转为待输入或没有任务运行时，旧计时不会覆盖新动作', t => {
@@ -151,17 +158,17 @@ test('启动时已有的待查看、任务消失、失败和读取中断都不�
   assert.equal(scene(), 'sleeping');
   assert.equal(scene('ready'), 'sleeping');
   scene('approval');
-  assert.equal(scene('running'), 'building');
+  assert.equal(scene('running'), 'working-streaming');
   scene('input');
-  assert.equal(scene('running'), 'typing');
+  assert.equal(scene('running'), 'working-streaming');
   scene('unknown');
-  assert.equal(scene('running'), 'thinking');
+  assert.equal(scene('running'), 'working-streaming');
 });
 
 test('其他页完成也会举杯，庆祝期间查看清除不会让旧任务重新出现', t => {
   const { scene, display } = petTest(t);
   const page = Array(6).fill('ready');
-  assert.equal(scene(...page, 'running'), 'thinking');
+  assert.equal(scene(...page, 'running'), 'working-streaming');
   assert.equal(scene(...page, 'running', 'running'), 'rocket');
   assert.equal(scene(...page, 'running', 'input'), 'confused');
   scene(...page, 'running', 'running');
@@ -169,15 +176,15 @@ test('其他页完成也会举杯，庆祝期间查看清除不会让旧任务�
   t.mock.timers.tick(8000);
   assert.equal(scene(...page, 'running'), 'trophy');
   t.mock.timers.tick(7000);
-  assert.equal(display.last.pet, 'typing');
+  assert.equal(display.last.pet, 'working-streaming');
   assert.equal(display.last.rows.length, 7);
   scene('ready', 'input');
-  assert.equal(scene('ready', 'running'), 'typing');
+  assert.equal(scene('ready', 'running'), 'working-streaming');
   const active = display.last.rows[1];
   display.send({ rows: [active] });
-  assert.equal(display.last.pet, 'typing');
+  assert.equal(display.last.pet, 'working-streaming');
   display.send({ rows: [{ ...active, startedAt: 125 }] });
-  assert.equal(display.last.pet, 'thinking');
+  assert.equal(display.last.pet, 'working-streaming');
 });
 
 test('连续完成从最后一次起重新计时，新的并行任务不会打断或延长庆祝', t => {
@@ -192,7 +199,7 @@ test('连续完成从最后一次起重新计时，新的并行任务不会打�
   t.mock.timers.tick(9999);
   assert.equal(display.last.pet, 'trophy');
   t.mock.timers.tick(1);
-  assert.equal(display.last.pet, 'typing');
+  assert.equal(display.last.pet, 'coding');
   assert.equal(scene('ready', 'ready', 'running', 'running', 'running'), 'rocket');
   assert.equal(scene('ready', 'ready', 'ready', 'ready', 'ready'), 'trophy');
   t.mock.timers.tick(15_000);
@@ -209,7 +216,7 @@ test('只有待处理任务时持续提醒，全部授权处理完才轮到提�
   assert.equal(display.last.pet, 'security');
   assert.equal(scene('input', 'running', 'approval'), 'security');
   assert.equal(scene('input', 'running', 'running'), 'confused');
-  assert.equal(scene('running', 'running', 'running'), 'typing');
+  assert.equal(scene('running', 'running', 'running'), 'working-context-full');
   assert.equal(frames.length, 5);
 });
 
@@ -223,7 +230,7 @@ test('跨页授权优先于提问、起飞和完成，等待中不补播过去�
   assert.equal(display.last.pet, 'security');
   assert.equal(scene(...firstPage, 'running', 'running'), 'confused');
   firstPage[0] = 'running';
-  assert.equal(scene(...firstPage, 'running', 'running'), 'typing');
+  assert.equal(scene(...firstPage, 'running', 'running'), 'working-typing');
 });
 
 test('待授权立即替代举杯，旧计时到期后仍显示未处理的请求', t => {
@@ -235,15 +242,15 @@ test('待授权立即替代举杯，旧计时到期后仍显示未处理的请�
   t.mock.timers.tick(30_000);
   assert.equal(display.last.pet, 'security');
   assert.equal(frames.length, 3);
-  assert.equal(scene('ready', 'running'), 'building');
+  assert.equal(scene('ready', 'running'), 'working-streaming');
 });
 
 test('等待撤回或消失后及时清除提醒，继续运行、结束和空列表都正确切换', t => {
   const { scene, display } = petTest(t);
   assert.equal(scene('running', 'approval'), 'security');
-  assert.equal(scene('running'), 'thinking');
+  assert.equal(scene('running'), 'working-streaming');
   assert.equal(scene('running', 'running', 'input'), 'confused');
-  assert.equal(scene('running', 'running', 'interrupted'), 'typing');
+  assert.equal(scene('running', 'running', 'interrupted'), 'coding');
   assert.equal(scene('approval'), 'security');
   assert.equal(scene('input'), 'confused');
   assert.equal(scene('ready'), 'trophy');
@@ -274,7 +281,45 @@ test('庆祝中关闭面板会取消计时，不再推送画面', t => {
   scene('ready');
   display.close();
   t.mock.timers.tick(20_000);
-  assert.deepEqual(frames.map(f => f.pet), ['thinking', 'trophy']);
+  assert.deepEqual(frames.map(f => f.pet), ['working-streaming', 'trophy']);
+});
+
+test('基础动作按进行中任务数量选择，单任务和空闲动作每 5 分钟轮换', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const config = {
+    rotationMinutes: 5,
+    base: {
+      zero: ['sleeping', 'yawning'], one: ['working-streaming', 'coffee'], two: ['coding'],
+      three: ['working-context-full'], four: ['working-typing'], fivePlus: ['working-overheated']
+    },
+    special: { approval: 'security', input: 'confused', completed: 'trophy', parallelStart: 'rocket' }
+  };
+  const base = count => {
+    const display = petDisplay(() => {}, config);
+    display.send({ at: 800, rows: Array.from({ length: count }, (_, i) =>
+      ({ key: String(i), status: 'running', startedAt: 100 + i })) });
+    const motion = display.last.pet;
+    display.close();
+    return motion;
+  };
+  assert.ok(['sleeping', 'yawning'].includes(base(0)));
+  assert.ok(['working-streaming', 'coffee'].includes(base(1)));
+  assert.equal(base(2), 'coding');
+  assert.equal(base(3), 'working-context-full');
+  assert.equal(base(4), 'working-typing');
+  assert.equal(base(5), 'working-overheated');
+
+  const frames = [];
+  const display = petDisplay(next => frames.push(next.pet), config);
+  display.send({ at: 800, rows: [{ key: 'one', status: 'running', startedAt: 100 }] });
+  const first = display.last.pet;
+  t.mock.timers.tick(299_999);
+  assert.equal(display.last.pet, first);
+  t.mock.timers.tick(1);
+  assert.ok(['working-streaming', 'coffee'].includes(display.last.pet));
+  assert.notEqual(display.last.pet, first);
+  assert.equal(frames.length, 2);
+  display.close();
 });
 
 test('传给窗口的字段受限，状态变化不打乱开始时间', () => {

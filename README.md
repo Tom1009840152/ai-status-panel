@@ -55,10 +55,15 @@ npm.cmd run desktop
 | 待授权 | 有权限请求等待决定。请在原应用中处理。 |
 | 待查看 | 本轮已有结果。面板收到该会话的已读证据后自动撤下这一条。 |
 | 额度用尽 | Codex 明确报告本轮因达到用量上限而停止。该标签反映任务结束时的情况，底部额度可能已经更新。 |
-| 已中断 / 出错 | 原应用明确报告本轮中断或失败。回到会话核对原因。 |
+| 已中断 | 原应用报告本轮中断。面板从中断时刻起显示 30 秒。 |
+| 出错 | 原应用报告本轮失败。回到会话核对原因。 |
 | 未知 | 可用记录不足、来源读取失败，或任务已一小时没有可确认的活动。 |
 
 **为什么看过了还有提醒？** 面板要确认你查看了对应会话。Codex 使用本轮已读回执和同一账号的未读记录。「额度用尽」「出错」和已结束但缺少结果的「未知」也会在确认已读后撤下。仅切换账号或更新会话设置不会清除提醒。
+
+Codex 中断时可能没有本轮回执。面板确认同一账号下没有未读标记后，会撤下已中断满 30 秒的任务，重启也不会重新计时。计时撤下不计入已读次数。有未读标记时，提醒保留到确认已读。未读标记延迟写入时，提醒会重新出现。
+
+Claude Code 的中断记录没有可用的同轮已读回执，也会在中断满 30 秒后撤下。新的轮次开始后会重新显示。未知表示缺少可靠的结束证据，会继续保留，不按倒计时清除。
 
 Claude Code 的「待查看」和本轮结束时的「待输入」都以该会话在本轮结束后获得焦点为准。仅切回应用可能没有产生新记录。缺少证据时会保留提醒，不会按倒计时清除。
 
@@ -90,7 +95,9 @@ Clawd 会关注**所有页面**的任务。有待授权的请求就举盾，有�
 
 盾牌和问号跟随列表中的提醒。查看 Claude Code 本轮结束时的追问后，如果没有其他待输入的问题，问号也会消失。提醒会打断起飞和举杯，期间发生的启动或完成事件仍会更新列表，之后不会补播。
 
-没有待授权或待输入时，首个任务开始会让 Clawd 进入思考。又有任务加入就**起飞 15 秒**，有任务完成并转为待查看就**举杯 15 秒**。举杯优先于起飞。连续发生同类事件时，从最后一次重新计时。计时结束后，还有任务在运行就敲键盘，否则趴下睡觉。
+没有待授权或待输入时，Clawd 会按照进行中的任务数量选择基础动作。0 个任务时从趴下睡觉、打哈欠、横向走路、耍酷和离开中随机选择，每 5 分钟轮换。1 个任务时从 Working Streaming 和 Coffee 中随机选择，每 5 分钟轮换。2 个任务显示 Coding，3 个任务显示 Working Context Full，4 个任务显示 Working Typing，5 个或以上任务显示 Working Overheated。
+
+有任务完成并转为待查看就**举杯 15 秒**，已有任务继续运行时又有新任务加入就**起飞 15 秒**。举杯优先于起飞。计时结束后回到当前任务数量对应的基础动作。动作配置可以从托盘菜单的「桌宠设置」打开，轮换间隔和每个状态的动作池都可以修改。
 
 启动时已有的待授权和待输入会立即提醒，已有的并行任务和待查看结果不会触发起飞或举杯。翻页、切换匿名显示和刷新额度都不会打断动作。「待查看」仍按原应用的已读记录清除。
 
@@ -99,12 +106,12 @@ Clawd 会关注**所有页面**的任务。有待授权的请求就举盾，有�
 | 有待授权的请求 | [举盾提醒（Security）](./third_party/clawd-pet/clawd-security.svg) |
 | 没有待授权，仍有待输入的问题 | [头顶问号（Confused）](./third_party/clawd-pet/clawd-confused.svg) |
 | 有任务刚完成并转为待查看 | [举杯庆祝 15 秒（Trophy）](./third_party/clawd-pet/clawd-trophy.svg) |
-| 起飞或庆祝结束，仍有任务进行中 | [敲键盘](./third_party/clawd-pet/clawd-working-typing.svg) |
-| 没有任务运行，也没有待授权、待输入或正在播放的庆祝 | [趴下睡觉](./third_party/clawd-pet/clawd-sleeping.svg) |
-| 待授权的任务恢复运行 | [敲锤子](./third_party/clawd-pet/clawd-working-building.svg) |
-| 待输入的任务恢复运行 | [敲键盘](./third_party/clawd-pet/clawd-working-typing.svg) |
-| 已有任务继续运行，又有新任务加入 | [起飞 15 秒（Rocket）](./third_party/clawd-pet/clawd-rocket.svg) |
-| 新任务开始或运行数量变化后，只有一项任务在运行 | [思考](./third_party/clawd-pet/clawd-working-thinking.svg) |
+| 0 个任务进行中 | [趴下睡觉、打哈欠、横向走路、耍酷或离开](./third_party/clawd-pet/clawd-sleeping.svg) |
+| 1 个任务进行中 | [Working Streaming 或 Coffee](./third_party/clawd-pet/clawd-working-streaming.svg) |
+| 2 个任务进行中 | [Coding](./third_party/clawd-pet/clawd-coding.svg) |
+| 3 个任务进行中 | [Working Context Full](./third_party/clawd-pet/clawd-working-context-full.svg) |
+| 4 个任务进行中 | [Working Typing](./third_party/clawd-pet/clawd-working-typing.svg) |
+| 5 个或以上任务进行中 | [Working Overheated](./third_party/clawd-pet/clawd-working-overheated.svg) |
 
 多种变化同时出现时，按表格从上到下取第一个匹配项。动作只表示任务状态变化，无法据此判断模型正在编译还是调试。Clawd 始终以彩色显示。动图随程序离线提供，每次只加载当前动作。动图加载失败时，会显示彩色静态桌宠。
 
@@ -117,7 +124,7 @@ Clawd 会关注**所有页面**的任务。有待授权的请求就举盾，有�
 | 项目与固定版本 | 在本项目中的用途 | 作者与许可 |
 | --- | --- | --- |
 | [Ttokttok Pet](https://github.com/hyukjunlim/ttokttok-pet/tree/7d94a71a465c183d6d7e4a96cbd51c00d3def109) · `7d94a71` | [src/parsers.js](./src/parsers.js) 改编了上游 [rollout.js](https://github.com/hyukjunlim/ttokttok-pet/blob/7d94a71a465c183d6d7e4a96cbd51c00d3def109/src/rollout.js) 的 Codex 轮次标识、结构化提问回复解析，以及 [sessions.js](https://github.com/hyukjunlim/ttokttok-pet/blob/7d94a71a465c183d6d7e4a96cbd51c00d3def109/src/sessions.js) 的 Claude 主日志事件解析。修正了不足三位的小数秒处理。 | © 2026 hyukjunlim · [MIT 原文](./third_party/ttokttok-pet/LICENSE) |
-| [Clawd Pets](https://github.com/abderrahimghazali/clawd-pet/tree/b208f0c04a4084a17f4e5f5adf5198a752be0b36/public/pets) · `b208f0c` | 从[动画库](https://clawd-pet.vercel.app/)选用思考、敲锤子、敲键盘、起飞、举杯、举盾、问号和睡觉八张动图。原版 SVG 保存在 [third_party/clawd-pet](./third_party/clawd-pet/)。 | © 2026 Abderrahim GHAZALI · [MIT 原文](./third_party/clawd-pet/LICENSE) |
+| [Clawd Pets](https://github.com/abderrahimghazali/clawd-pet) · `b208f0c` / `0abf2ef` | 从[动画库](https://clawd-pet.vercel.app/)选用特殊提醒动作和按任务数量切换的基础动作。完整本地 SVG 动画库保存在 [third_party/clawd-pet](./third_party/clawd-pet/)，配置页面可搜索和预览这些动作。 | © 2026 Abderrahim GHAZALI · [MIT 原文](./third_party/clawd-pet/LICENSE) |
 
 本项目实现了桌面会话筛选、只读采集、已读判断、额度换算、界面布局和动作切换规则。两份上游许可及版权声明随便携版保存在 `resources/app/third_party/` 下各自的项目目录里。
 

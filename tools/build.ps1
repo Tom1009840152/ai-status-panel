@@ -42,9 +42,10 @@ foreach ($dir in @('desktop', 'src', 'third_party\ttokttok-pet', 'third_party\cl
 foreach ($file in @('package.json','third_party\ttokttok-pet\LICENSE','third_party\clawd-pet\LICENSE')) {
     Copy-Item -LiteralPath (Join-Path $root $file) -Destination (Join-Path $appDir $file) -Force
 }
-foreach ($motion in @('working-thinking','rocket','security','confused','working-building','working-typing','trophy','sleeping')) {
-    $file = "third_party\clawd-pet\clawd-$motion.svg"
-    Copy-Item -LiteralPath (Join-Path $root $file) -Destination (Join-Path $appDir $file) -Force
+$petSource = Join-Path $root 'third_party\clawd-pet'
+$petDestination = Join-Path $appDir 'third_party\clawd-pet'
+foreach ($file in (Get-ChildItem -LiteralPath $petSource -Filter 'clawd-*.svg' -File)) {
+    Copy-Item -LiteralPath $file.FullName -Destination (Join-Path $petDestination $file.Name) -Force
 }
 foreach ($dir in @('desktop','src')) {
     $files = Get-ChildItem -LiteralPath (Join-Path $root $dir) -File

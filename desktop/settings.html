@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>桌宠设置</title>
+  <link rel="stylesheet" href="settings.css">
+  <script defer src="settings.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <p class="eyebrow">AI 状态屏</p>
+        <h1>桌宠设置</h1>
+        <p class="intro">基础动作按进行中的任务数量选择。待授权、待输入、完成庆祝和新任务加入会覆盖基础动作。</p>
+      </div>
+      <div class="header-pet"><img src="../third_party/clawd-pet/clawd-sleeping.svg" alt="桌宠预览"></div>
+    </header>
+    <section class="global card">
+      <label for="rotation-minutes">基础动作轮换间隔</label>
+      <div class="number-field"><input id="rotation-minutes" type="number" min="1" max="60" step="1"><span>分钟</span></div>
+      <p>动作池包含多个动作时，轮换会避免连续选中同一个动作。</p>
+    </section>
+    <section>
+      <div class="section-heading"><h2>基础状态</h2><span>按进行中任务数量</span></div>
+      <div id="base-list" class="stack"></div>
+    </section>
+    <section>
+      <div class="section-heading"><h2>特殊状态</h2><span>触发时覆盖基础动作</span></div>
+      <div id="special-list" class="stack"></div>
+    </section>
+    <footer>
+      <span id="message" role="status"></span>
+      <button id="reset" class="secondary">恢复默认</button>
+      <button id="cancel" class="secondary">关闭</button>
+      <button id="save" class="primary">保存配置</button>
+    </footer>
+  </main>
+  <dialog id="picker">
+    <form method="dialog" class="picker-shell">
+      <div class="picker-head"><div><p class="eyebrow">Clawd Pet</p><h2>选择动作</h2></div><button value="cancel" class="icon-button" aria-label="关闭">×</button></div>
+      <input id="search" type="search" placeholder="搜索动作，例如 Coding">
+      <div id="filters" class="filters"></div>
+      <div id="pet-grid" class="pet-grid"></div>
+    </form>
+  </dialog>
+</body>
+</html>

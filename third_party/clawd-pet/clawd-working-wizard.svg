@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -25 45 45" width="500" height="500">
+  <defs>
+    <style>
+      .wwz-body { animation: wwz-float 2.5s infinite ease-in-out; }
+      .wwz-shadow { transform-origin: 7.5px 15.5px; animation: wwz-sh 2.5s infinite ease-in-out; }
+      .wwz-ar { transform-origin: 13px 10px; animation: wwz-cast 1.25s infinite alternate ease-in-out; }
+      .wwz-s1, .wwz-s2, .wwz-s3 { animation: wwz-twinkle 1.5s infinite; }
+      .wwz-s2 { animation-delay: -0.5s; }
+      .wwz-s3 { animation-delay: -1s; }
+      .wwz-blink { transform-origin: 7.5px 9px; animation: wwz-bl 4s infinite; }
+      @keyframes wwz-bl { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+      @keyframes wwz-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+      @keyframes wwz-sh { 0%, 100% { transform: scaleX(1); opacity: 0.5; } 50% { transform: scaleX(0.75); opacity: 0.3; } }
+      @keyframes wwz-cast { from { transform: rotate(-10deg); } to { transform: rotate(25deg); } }
+      @keyframes wwz-twinkle { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+    </style>
+  </defs>
+  <rect class="wwz-shadow" x="3" y="15" width="9" height="1" fill="#000" opacity="0.5"/>
+  <g class="wwz-s1" fill="#BA68C8">
+    <rect x="21" y="0" width="1" height="1"/>
+    <rect x="20" y="1" width="3" height="1"/>
+    <rect x="21" y="2" width="1" height="1"/>
+  </g>
+  <g class="wwz-s2" fill="#4DD0E1">
+    <rect x="24" y="6" width="1" height="1"/>
+    <rect x="23" y="7" width="3" height="1"/>
+    <rect x="24" y="8" width="1" height="1"/>
+  </g>
+  <g class="wwz-s3" fill="#FFD54F">
+    <rect x="19" y="-6" width="1" height="1"/>
+    <rect x="18" y="-5" width="3" height="1"/>
+    <rect x="19" y="-4" width="1" height="1"/>
+  </g>
+  <g class="wwz-body">
+    <g fill="#DE886D">
+      <rect x="3" y="13" width="1" height="2"/>
+      <rect x="5" y="13" width="1" height="2"/>
+      <rect x="9" y="13" width="1" height="2"/>
+      <rect x="11" y="13" width="1" height="2"/>
+      <rect x="2" y="6" width="11" height="7"/>
+      <rect x="0" y="9" width="2" height="2"/>
+      <g class="wwz-ar">
+        <rect x="13" y="9" width="2" height="2"/>
+        <rect x="15" y="5" width="1" height="5" fill="#5D4037"/>
+        <rect x="15" y="4" width="1" height="1" fill="#FFD54F"/>
+      </g>
+    </g>
+    <g class="wwz-blink" fill="#000">
+      <rect x="4" y="8" width="1" height="2"/>
+      <rect x="10" y="8" width="1" height="2"/>
+    </g>
+    <g fill="#6A1B9A">
+      <rect x="8" y="-2" width="2" height="1"/>
+      <rect x="7" y="-1" width="2" height="1"/>
+      <rect x="6" y="0" width="3" height="1"/>
+      <rect x="6" y="1" width="4" height="1"/>
+      <rect x="5" y="2" width="5" height="1"/>
+      <rect x="5" y="3" width="6" height="1"/>
+      <rect x="4" y="4" width="7" height="1"/>
+      <rect x="1" y="5" width="13" height="1"/>
+    </g>
+    <rect x="4" y="4" width="7" height="1" fill="#FFD54F"/>
+  </g>
+</svg>

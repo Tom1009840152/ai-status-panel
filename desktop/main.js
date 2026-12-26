@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, screen, Menu, Tray, powerMonitor, dialog, nativeTheme } = require('electron');
+const { app, screen, Menu, Tray, BrowserWindow, ipcMain, powerMonitor, dialog, nativeTheme } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { createPanel, makeIcon } = require('./window');
@@ -8,6 +8,9 @@ const { monitor } = require('./monitor');
 const { placement, displayFor, preferences } = require('./layout');
 const { displayMode } = require('./display-mode');
 const { brightnessMenu } = require('./brightness');
+const { createPetSettingsWindow } = require('./pet-settings-window');
+const { listPetCatalog } = require('./pet-catalog');
+const { DEFAULT_PET_CONFIG, normalizePetConfig } = require('./pet-config');
 
 const check = process.argv.includes('--self-test');
 if (check) app.disableHardwareAcceleration();
@@ -19,7 +22,11 @@ app.setAppUserModelId('local.ai-status-panel');
 app.commandLine.appendSwitch('disable-background-networking');
 app.commandLine.appendSwitch('disable-component-update');
 const prefsFile = path.join(userData, 'window.json');
+const petPrefsFile = path.join(userData, 'pet.json');
+const petCatalog = listPetCatalog();
+const petIds = petCatalog.map(item => item.id);
 let win, tray, collector, prefs, mode, menu;
+let settingsWin, petConfig;
 let repositionTimer;
 let quitting = false;
 
@@ -40,6 +47,14 @@ function applyTheme(theme) {
 function loadPreferences() {
   try { return preferences(JSON.parse(fs.readFileSync(prefsFile, 'utf8'))); }
   catch { return preferences(); }
+}
+function loadPetConfig() {
+  try { return normalizePetConfig(JSON.parse(fs.readFileSync(petPrefsFile, 'utf8')), petIds); }
+  catch { return normalizePetConfig(DEFAULT_PET_CONFIG, petIds); }
+}
+function persistPetConfig() {
+  try { fs.writeFileSync(petPrefsFile, JSON.stringify(petConfig, null, 2), 'utf8'); }
+  catch { /* The panel also works with a read-only profile. */ }
 }
 function persist() {
   if (menu) menu.getMenuItemById('fullscreen').checked = mode.fullscreen();
@@ -64,6 +79,7 @@ function trayMenu() {
     } });
   return Menu.buildFromTemplate([
     { label: '显示状态屏', click: show },
+    { label: '桌宠设置', click: () => showPetSettings() },
     { id: 'fullscreen', label: '全屏显示 (F11)', type: 'checkbox', checked: mode.fullscreen(), click: mode.toggle },
     { id: 'theme-menu', label: '显示主题', submenu: ['light', 'dark', 'system'].map(theme => ({
       id: 'theme-' + theme, label: themeLabels[theme], type: 'radio',
@@ -88,6 +104,29 @@ function trayMenu() {
   ]);
 }
 
+async function showPetSettings() {
+  if (settingsWin && !settingsWin.isDestroyed()) {
+    settingsWin.show();
+    settingsWin.focus();
+    return;
+  }
+  settingsWin = await createPetSettingsWindow();
+  settingsWin.on('closed', () => { settingsWin = null; });
+}
+
+ipcMain.handle('pet-settings:load', () => ({
+  config: petConfig || normalizePetConfig(DEFAULT_PET_CONFIG, petIds),
+  defaults: normalizePetConfig(DEFAULT_PET_CONFIG, petIds),
+  catalog: petCatalog
+}));
+ipcMain.handle('pet-settings:save', (_event, data) => {
+  petConfig = normalizePetConfig(data, petIds);
+  persistPetConfig();
+  collector?.configurePet(petConfig);
+  return petConfig;
+});
+ipcMain.on('pet-settings:close', event => BrowserWindow.fromWebContents(event.sender)?.close());
+
 async function start() {
   Menu.setApplicationMenu(null);
   if (check) {
@@ -95,6 +134,7 @@ async function start() {
     return app.exit(0);
   }
   prefs = loadPreferences();
+  petConfig = loadPetConfig();
   nativeTheme.themeSource = selectedTheme();
   nativeTheme.on('updated', syncTheme);
   const display = displayFor(screen.getAllDisplays(), screen.getPrimaryDisplay(), prefs);
@@ -115,7 +155,7 @@ async function start() {
   collector = monitor(prefs, frame => {
     if (!win || win.isDestroyed() || win.webContents.isLoadingMainFrame()) return;
     win.webContents.send('panel:frame', frame);
-  });
+  }, petConfig);
   tray = new Tray(makeIcon());
   tray.setToolTip('AI 状态屏');
   menu = trayMenu();

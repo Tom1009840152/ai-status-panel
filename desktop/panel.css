@@ -14,6 +14,10 @@
   --quota-red-fill:#ce3c32;
   --date-muted:#d6d8cf;
   --reset-muted:#60655e;
+  --header-bg:var(--ink);
+  --header-text:var(--paper);
+  --header-muted:var(--date-muted);
+  --header-border:transparent;
   --sans:"Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI",sans-serif;
   --mono:"Cascadia Mono",Consolas,monospace;
   color-scheme:light;
@@ -40,6 +44,10 @@
   --quota-red-fill:#df554c;
   --date-muted:#cbd0c5;
   --reset-muted:#8e968a;
+  --header-bg:#252a27;
+  --header-text:#e9e9e1;
+  --header-muted:#a3aba3;
+  --header-border:#424943;
 }
 * {box-sizing:border-box}
 [hidden] {display:none !important}
@@ -61,13 +69,14 @@ svg {display:block}
 :root[data-theme="dark"] .ep-grain {mix-blend-mode:screen;opacity:.06}
 header {
   display:flex;align-items:center;justify-content:space-between;flex:none;
-  background:var(--ink);color:var(--paper);border-radius:2.35cqw;
+  background:var(--header-bg);color:var(--header-text);border:1px solid var(--header-border);
+  border-radius:2.35cqw;box-shadow:inset 0 1px 0 #ffffff08;
   padding:0 5.2cqw;height:31cqw;margin-bottom:2.5cqw;
   -webkit-app-region:drag;app-region:drag;
 }
 #clock {font:650 16.1cqw/1 "Bahnschrift","Segoe UI",sans-serif;letter-spacing:-.72cqw}
 .date {display:grid;gap:1.5cqw;text-align:right;font-size:5.45cqw;font-weight:600;white-space:nowrap}
-.date small {font:500 4.9cqw/1.2 var(--sans);color:var(--date-muted)}
+.date small {font:500 4.9cqw/1.2 var(--sans);color:var(--header-muted)}
 #sessions {position:relative;flex:1;min-height:0;padding:0 1cqw}
 #empty {
   position:absolute;inset:0;display:flex;align-items:center;justify-content:center;

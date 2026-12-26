@@ -11,10 +11,7 @@
   const pageSize = 6;
   const pageTime = 8000;
   const pet = byId('pet-motion');
-  const motions = {
-    thinking: '思考', rocket: '火箭起飞', security: '待授权，举盾提醒', confused: '待输入，问号提醒',
-    building: '敲锤子', typing: '敲键盘', trophy: '举杯庆祝', sleeping: '趴下睡觉'
-  };
+  const motionLabel = id => id.split('-').map(word => word ? word[0].toUpperCase() + word.slice(1) : word).join(' ');
   let frame;
   let page = 0;
   let pages = 1;
@@ -45,7 +42,7 @@
 
   function showPet(loaded) {
     pet.hidden = !loaded;
-    pet.parentElement.setAttribute('aria-label', loaded ? 'Clawd · ' + motions[pet.dataset.motion] : 'Clawd');
+    pet.parentElement.setAttribute('aria-label', loaded ? 'Clawd · ' + motionLabel(pet.dataset.motion) : 'Clawd');
   }
 
   pet.addEventListener('load', () => showPet(true));
@@ -54,10 +51,9 @@
   function renderPet(motion) {
     // Only one local SVG is active. Reassigning src on each tick would
     // restart it and prevent longer animations from completing a cycle.
-    if (!Object.hasOwn(motions, motion) || pet.dataset.motion === motion) return;
+    if (typeof motion !== 'string' || !/^[a-z0-9-]+$/.test(motion) || pet.dataset.motion === motion) return;
     pet.dataset.motion = motion;
-    const file = ['thinking', 'building', 'typing'].includes(motion) ? 'working-' + motion : motion;
-    pet.src = '../third_party/clawd-pet/clawd-' + file + '.svg';
+    pet.src = '../third_party/clawd-pet/clawd-' + motion + '.svg';
   }
 
   function duration(s) {

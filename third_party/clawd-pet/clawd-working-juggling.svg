@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -25 45 45" width="500" height="500">
+  <defs>
+    <style>
+      .wjg-body { transform-origin: 7.5px 15px; animation: wjg-bob 0.5s infinite alternate ease-in-out; }
+      .wjg-al { transform-origin: 2px 10px; animation: wjg-left 0.5s infinite alternate ease-in-out; }
+      .wjg-ar { transform-origin: 13px 10px; animation: wjg-right 0.5s infinite alternate ease-in-out; }
+      .wjg-eyes { animation: wjg-look 0.75s infinite alternate ease-in-out; }
+      .wjg-b1, .wjg-b2, .wjg-b3 { animation: wjg-arc 1.5s infinite linear; }
+      .wjg-b2 { animation-delay: -0.5s; }
+      .wjg-b3 { animation-delay: -1s; }
+      @keyframes wjg-bob { from { transform: scale(1, 1); } to { transform: scale(1.02, 0.97); } }
+      @keyframes wjg-left { from { transform: rotate(30deg); } to { transform: rotate(70deg); } }
+      @keyframes wjg-right { from { transform: rotate(-70deg); } to { transform: rotate(-30deg); } }
+      @keyframes wjg-look { from { transform: translate(-1px, -1px); } to { transform: translate(1px, -1px); } }
+      @keyframes wjg-arc { 0%, 100% { transform: translate(-8px, 1px); opacity: 1; } 20% { transform: translate(-4px, -8px); } 40% { transform: translate(0, -11px); } 60% { transform: translate(4px, -8px); } 80% { transform: translate(8px, 1px); opacity: 1; } 90% { transform: translate(0, 3px); opacity: 0; } }
+    </style>
+  </defs>
+  <rect x="3" y="15" width="9" height="1" fill="#000" opacity="0.5"/>
+  <g class="wjg-body">
+    <g fill="#DE886D">
+      <rect x="3" y="13" width="1" height="2"/>
+      <rect x="5" y="13" width="1" height="2"/>
+      <rect x="9" y="13" width="1" height="2"/>
+      <rect x="11" y="13" width="1" height="2"/>
+      <rect x="2" y="6" width="11" height="7"/>
+      <g class="wjg-al">
+        <rect x="0" y="9" width="2" height="2"/>
+      </g>
+      <g class="wjg-ar">
+        <rect x="13" y="9" width="2" height="2"/>
+      </g>
+    </g>
+    <g class="wjg-eyes">
+      <g fill="#000">
+        <rect x="4" y="8" width="1" height="2"/>
+        <rect x="10" y="8" width="1" height="2"/>
+      </g>
+    </g>
+  </g>
+  <rect class="wjg-b1" x="7" y="5" width="2" height="2" fill="#4FC3F7"/>
+  <rect class="wjg-b2" x="7" y="5" width="2" height="2" fill="#FFD54F"/>
+  <rect class="wjg-b3" x="7" y="5" width="2" height="2" fill="#81C784"/>
+</svg>

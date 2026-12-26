@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -25 45 45" width="500" height="500">
+  <defs>
+    <style>
+      .cw-move { animation: cw-walk 2.5s infinite alternate ease-in-out; }
+      .cw-body { transform-origin: 7.5px 15px; animation: cw-rock 0.6s infinite alternate ease-in-out; }
+      .cw-la { animation: cw-step 0.3s infinite alternate; }
+      .cw-lb { animation: cw-step 0.3s infinite alternate-reverse; }
+      .cw-al { animation: cw-claw 0.3s infinite alternate; }
+      .cw-ar { animation: cw-claw 0.3s infinite alternate-reverse; }
+      .cw-eyes { animation: cw-look 2.5s infinite alternate ease-in-out; }
+      @keyframes cw-walk { from { transform: translateX(-7px); } to { transform: translateX(7px); } }
+      @keyframes cw-rock { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
+      @keyframes cw-step { from { transform: translateY(0); } to { transform: translateY(-1px); } }
+      @keyframes cw-claw { from { transform: translateY(0); } to { transform: translateY(-2px); } }
+      @keyframes cw-look { from { transform: translateX(-1px); } to { transform: translateX(1px); } }
+    </style>
+  </defs>
+  <g class="cw-move">
+    <rect x="3" y="15" width="9" height="1" fill="#000" opacity="0.5"/>
+    <g class="cw-body">
+      <g fill="#DE886D">
+        <g class="cw-la">
+          <rect x="3" y="13" width="1" height="2"/>
+          <rect x="9" y="13" width="1" height="2"/>
+        </g>
+        <g class="cw-lb">
+          <rect x="5" y="13" width="1" height="2"/>
+          <rect x="11" y="13" width="1" height="2"/>
+        </g>
+        <rect x="2" y="6" width="11" height="7"/>
+        <g class="cw-al">
+          <rect x="0" y="9" width="2" height="2"/>
+        </g>
+        <g class="cw-ar">
+          <rect x="13" y="9" width="2" height="2"/>
+        </g>
+      </g>
+      <g class="cw-eyes">
+        <g fill="#000">
+          <rect x="4" y="8" width="1" height="2"/>
+          <rect x="10" y="8" width="1" height="2"/>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

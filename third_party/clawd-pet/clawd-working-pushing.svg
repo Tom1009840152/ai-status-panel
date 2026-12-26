@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -25 45 45" width="500" height="500">
+  <defs>
+    <style>
+      .wps-body { transform-origin: 7.5px 15px; animation: wps-lean 0.8s infinite alternate ease-in-out; }
+      .wps-la { animation: wps-step 0.4s infinite alternate; }
+      .wps-lb { animation: wps-step 0.4s infinite alternate-reverse; }
+      .wps-block { animation: wps-nudge 0.8s infinite alternate ease-in-out; }
+      .wps-ground { animation: wps-scroll 1.6s infinite linear; }
+      .wps-d1, .wps-d2 { animation: wps-sweat 1s infinite ease-out; }
+      .wps-d2 { animation-delay: -0.5s; }
+      @keyframes wps-lean { from { transform: rotate(7deg); } to { transform: rotate(10deg); } }
+      @keyframes wps-step { from { transform: translateY(0); } to { transform: translateY(-1px); } }
+      @keyframes wps-nudge { from { transform: translateX(0); } to { transform: translateX(1px); } }
+      @keyframes wps-scroll { from { transform: translateX(0); } to { transform: translateX(-10px); } }
+      @keyframes wps-sweat { 0% { opacity: 1; transform: translate(0, 0); } 100% { opacity: 0; transform: translate(-4px, -2px); } }
+    </style>
+  </defs>
+  <rect x="3" y="15" width="9" height="1" fill="#000" opacity="0.5"/>
+  <g class="wps-ground" fill="#000" opacity="0.2">
+    <rect x="-6" y="17" width="3" height="1"/>
+    <rect x="4" y="17" width="3" height="1"/>
+    <rect x="14" y="17" width="3" height="1"/>
+    <rect x="24" y="17" width="3" height="1"/>
+  </g>
+  <g fill="#4FC3F7">
+    <rect class="wps-d1" x="1" y="4" width="1" height="1"/>
+    <rect class="wps-d2" x="0" y="7" width="1" height="1"/>
+  </g>
+  <g class="wps-body">
+    <g fill="#DE886D">
+      <g class="wps-la">
+        <rect x="3" y="13" width="1" height="2"/>
+        <rect x="9" y="13" width="1" height="2"/>
+      </g>
+      <g class="wps-lb">
+        <rect x="5" y="13" width="1" height="2"/>
+        <rect x="11" y="13" width="1" height="2"/>
+      </g>
+      <rect x="2" y="6" width="11" height="7"/>
+      <rect x="0" y="9" width="2" height="2"/>
+      <rect x="13" y="8" width="2" height="2"/>
+    </g>
+    <g fill="#000">
+      <rect x="4" y="8" width="2" height="1"/>
+      <rect x="9" y="8" width="2" height="1"/>
+    </g>
+  </g>
+  <g class="wps-block">
+    <rect x="17" y="6" width="9" height="9" fill="#78909C"/>
+    <rect x="18" y="7" width="7" height="1" fill="#90A4AE"/>
+    <rect x="17" y="14" width="9" height="1" fill="#546E7A"/>
+  </g>
+</svg>

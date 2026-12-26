@@ -4,10 +4,10 @@ const { fork } = require('node:child_process');
 const path = require('node:path');
 const { unavailable, petDisplay } = require('./frame');
 
-function monitor(prefs, publish) {
+function monitor(prefs, publish, petConfig) {
   let child, retry, received;
   let closed = false;
-  const display = petDisplay(publish);
+  const display = petDisplay(publish, petConfig);
   function offline() { display.send(unavailable(display.last, Date.now())); }
   function configure() {
     const last = display.last;
@@ -55,6 +55,7 @@ function monitor(prefs, publish) {
   launch();
   return {
     configure,
+    configurePet(config) { display.configure(config); },
     close() {
       closed = true;
       display.close();

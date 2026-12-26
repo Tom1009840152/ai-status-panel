@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -25 45 45" width="500" height="500">
+  <defs>
+    <style>
+      .ga-move { animation: ga-leave 5s infinite ease-in; }
+      .ga-al { transform-origin: 2px 10px; animation: ga-wave 0.3s infinite alternate ease-in-out; }
+      .ga-la { animation: ga-step 0.3s infinite alternate; }
+      .ga-lb { animation: ga-step 0.3s infinite alternate-reverse; }
+      .ga-blink { transform-origin: 7.5px 9px; animation: ga-bl 4s infinite; }
+      @keyframes ga-bl { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+      @keyframes ga-leave { 0%, 20% { transform: translateX(0); opacity: 1; } 65% { transform: translateX(14px); opacity: 0; } 66% { transform: translateX(-14px); opacity: 0; } 100% { transform: translateX(0); opacity: 1; } }
+      @keyframes ga-wave { from { transform: rotate(40deg); } to { transform: rotate(80deg); } }
+      @keyframes ga-step { from { transform: translateY(0); } to { transform: translateY(-1px); } }
+    </style>
+  </defs>
+  <g class="ga-move">
+    <rect x="3" y="15" width="9" height="1" fill="#000" opacity="0.5"/>
+    <g fill="#DE886D">
+      <g class="ga-la">
+        <rect x="3" y="13" width="1" height="2"/>
+        <rect x="9" y="13" width="1" height="2"/>
+      </g>
+      <g class="ga-lb">
+        <rect x="5" y="13" width="1" height="2"/>
+        <rect x="11" y="13" width="1" height="2"/>
+      </g>
+      <rect x="2" y="6" width="11" height="7"/>
+      <g class="ga-al">
+        <rect x="0" y="9" width="2" height="2"/>
+      </g>
+      <rect x="13" y="9" width="2" height="2"/>
+    </g>
+    <g class="ga-blink" fill="#000">
+      <rect x="4" y="8" width="1" height="2"/>
+      <rect x="10" y="8" width="1" height="2"/>
+    </g>
+    <rect x="13" y="11" width="4" height="3" fill="#8D6E63"/>
+    <rect x="14" y="10" width="2" height="1" fill="#5D4037"/>
+    <rect x="13" y="12" width="4" height="1" fill="#5D4037"/>
+  </g>
+</svg>

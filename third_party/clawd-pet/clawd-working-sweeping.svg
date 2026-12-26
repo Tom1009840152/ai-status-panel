@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -25 45 45" width="500" height="500">
+  <defs>
+    <style>
+      .wsw-body { animation: wsw-sway 1s infinite alternate ease-in-out; }
+      .wsw-broom { transform-origin: 14px 9px; animation: wsw-sweep 1s infinite alternate ease-in-out; }
+      .wsw-d1, .wsw-d2, .wsw-d3 { animation: wsw-dust 2s infinite ease-out; }
+      .wsw-d2 { animation-delay: -0.15s; }
+      .wsw-d3 { animation-delay: -0.3s; }
+      .wsw-blink { transform-origin: 7.5px 9px; animation: wsw-bl 4s infinite; }
+      @keyframes wsw-bl { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+      @keyframes wsw-sway { from { transform: translateX(-0.5px); } to { transform: translateX(0.5px); } }
+      @keyframes wsw-sweep { from { transform: rotate(12deg); } to { transform: rotate(-14deg); } }
+      @keyframes wsw-dust { 0%, 40% { opacity: 0; transform: translate(0, 0); } 50% { opacity: 0.9; } 100% { opacity: 0; transform: translate(4px, -3px); } }
+    </style>
+  </defs>
+  <rect x="3" y="15" width="9" height="1" fill="#000" opacity="0.5"/>
+  <g fill="#9E9E9E">
+    <rect class="wsw-d1" x="22" y="14" width="1" height="1"/>
+    <rect class="wsw-d2" x="24" y="13" width="1" height="1"/>
+    <rect class="wsw-d3" x="23" y="11" width="1" height="1"/>
+  </g>
+  <g class="wsw-body">
+    <g fill="#DE886D">
+      <rect x="3" y="13" width="1" height="2"/>
+      <rect x="5" y="13" width="1" height="2"/>
+      <rect x="9" y="13" width="1" height="2"/>
+      <rect x="11" y="13" width="1" height="2"/>
+      <rect x="2" y="6" width="11" height="7"/>
+      <rect x="0" y="9" width="2" height="2"/>
+      <rect x="13" y="9" width="2" height="2"/>
+    </g>
+    <g class="wsw-blink" fill="#000">
+      <rect x="4" y="8" width="1" height="2"/>
+      <rect x="10" y="8" width="1" height="2"/>
+    </g>
+  </g>
+  <g class="wsw-broom">
+    <g fill="#8D6E63">
+      <rect x="14" y="5" width="1" height="3"/>
+      <rect x="15" y="8" width="1" height="2"/>
+      <rect x="16" y="10" width="1" height="2"/>
+      <rect x="17" y="12" width="1" height="1"/>
+    </g>
+    <rect x="16" y="13" width="4" height="1" fill="#5D4037"/>
+    <rect x="16" y="14" width="5" height="1" fill="#FFC107"/>
+  </g>
+</svg>

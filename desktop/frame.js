@@ -1,6 +1,7 @@
 'use strict';
 
 const { statusNames } = require('../src/status');
+const { DEFAULT_PET_CONFIG, normalizePetConfig } = require('./pet-config');
 
 function health(value) {
   return ['ok', 'partial'].includes(value) ? value : 'unavailable';
@@ -50,19 +51,23 @@ function unavailable(previous, now) {
       statusAt: t.status === 'unknown' ? t.statusAt : now })) };
 }
 
-// Compare all pages. A null transition keeps the motion and its original deadline.
+function baseKey(count) {
+  if (count === 0) return 'zero';
+  if (count === 1) return 'one';
+  if (count === 2) return 'two';
+  if (count === 3) return 'three';
+  if (count === 4) return 'four';
+  return 'fivePlus';
+}
+
+// Compare all pages and report only the launch transition. Base motions are
+// selected from the configured pool in petDisplay, so a single long-running
+// task can rotate without producing another task event.
 function petTransition(previous, rows) {
   const active = rows.filter(t => t.status === 'running');
-  if (!active.length) return 'sleeping';
-  const baseline = active.length > 1 ? 'typing' : 'thinking';
-  if (!previous) return baseline;
+  if (!previous || !active.length) return null;
 
   const before = new Map(previous.rows.map(t => [t.key, t]));
-  const resumed = status => active.some(t => before.get(t.key)?.status === status);
-
-  // Resuming a wait is more specific than starting another concurrent task.
-  if (resumed('approval')) return 'building';
-  if (resumed('input')) return 'typing';
 
   // One turn must still be running when a new one joins it. A cold start,
   // a missing task, or recovery from an unknown state isn't a launch.
@@ -76,22 +81,85 @@ function petTransition(previous, rows) {
       (prior.status !== 'running' && prior.status !== 'unknown');
   });
   if (continuing && started) return 'rocket';
-  // A request can disappear without its task resuming (cancellation or removal).
-  if (previous.pet === 'security' || previous.pet === 'confused') return baseline;
-  if (started || previous.rows.filter(t => t.status === 'running').length !== active.length) return baseline;
   return null;
 }
 
-// The two timed motions share one timer. A pending request cancels it,
+// Celebration motions use one deadline. A pending request cancels it,
 // and stays visible until the latest snapshot has no such requests.
-function petDisplay(publish) {
-  let last, timer;
+function petDisplay(publish, initialConfig = DEFAULT_PET_CONFIG) {
+  let last, timer, rotationTimer;
+  let config = normalizePetConfig(initialConfig);
   let pending = new Set();
+  let blockingSpecial;
+  let currentBaseKey, currentBaseMotion;
 
-  function finish() {
+  function clearRotation() {
+    clearTimeout(rotationTimer);
+    rotationTimer = undefined;
+  }
+
+  function poolFor(rows) {
+    const count = rows.filter(t => t.status === 'running').length;
+    const key = baseKey(count);
+    return { key, pool: config.base[key] };
+  }
+
+  function choose(pool, previous) {
+    const options = pool.length > 1 ? pool.filter(motion => motion !== previous) : pool;
+    return options[Math.floor(Math.random() * options.length)] || pool[0];
+  }
+
+  function scheduleRotation() {
+    clearRotation();
+    if (!last || blockingSpecial || timer) return;
+    const { pool } = poolFor(last.rows);
+    if (pool.length < 2) return;
+    rotationTimer = setTimeout(() => {
+      rotationTimer = undefined;
+      if (!last || blockingSpecial || timer) return;
+      const current = poolFor(last.rows);
+      if (current.key !== currentBaseKey) return;
+      currentBaseMotion = choose(current.pool, currentBaseMotion);
+      last = { ...last, pet: currentBaseMotion };
+      publish(last);
+      scheduleRotation();
+    }, config.rotationMinutes * 60_000);
+  }
+
+  function baseMotion(rows, force = false) {
+    const current = poolFor(rows);
+    if (force || current.key !== currentBaseKey || !current.pool.includes(currentBaseMotion)) {
+      currentBaseKey = current.key;
+      currentBaseMotion = choose(current.pool, currentBaseMotion);
+    }
+    return currentBaseMotion;
+  }
+
+  function publishBase(rows, force = false, at = last?.at) {
+    clearRotation();
+    last = { ...last, ...(at === undefined ? {} : { at }), rows, pet: baseMotion(rows, force) };
+    publish(last);
+    scheduleRotation();
+  }
+
+  function celebration(motion, rows, at) {
+    blockingSpecial = undefined;
+    clearRotation();
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = undefined;
+      if (last) publishBase(last.rows, true, last.at);
+    }, 15_000);
+    last = { ...last, ...(at === undefined ? {} : { at }), rows, pet: motion };
+    publish(last);
+  }
+
+  function persistent(motion, rows, at) {
+    clearTimeout(timer);
     timer = undefined;
-    const working = last.rows.some(t => t.status === 'running');
-    last = { ...last, pet: working ? 'typing' : 'sleeping' };
+    clearRotation();
+    blockingSpecial = motion;
+    last = { ...last, ...(at === undefined ? {} : { at }), rows, pet: motion };
     publish(last);
   }
 
@@ -109,20 +177,40 @@ function petDisplay(publish) {
       }
     }
     pending = unfinished;
-    let motion = null;
-    if (next.rows.some(t => t.status === 'approval')) motion = 'security';
-    else if (next.rows.some(t => t.status === 'input')) motion = 'confused';
-    else if (completed) motion = 'trophy';
-    else if (last?.pet !== 'trophy') motion = petTransition(last, next.rows);
-    if (motion) {
-      clearTimeout(timer);
-      timer = motion === 'rocket' || motion === 'trophy' ? setTimeout(finish, 15_000) : undefined;
+    const approval = next.rows.some(t => t.status === 'approval');
+    const input = next.rows.some(t => t.status === 'input');
+    if (approval) return persistent(config.special.approval, next.rows, next.at);
+    if (input) return persistent(config.special.input, next.rows, next.at);
+
+    const wasBlocking = !!blockingSpecial;
+    blockingSpecial = undefined;
+    if (wasBlocking && !completed) return publishBase(next.rows, true, next.at);
+
+    if (completed) return celebration(config.special.completed, next.rows, next.at);
+    const launch = petTransition(last, next.rows) === 'rocket';
+    if (launch && last?.pet !== config.special.completed) {
+      return celebration(config.special.parallelStart, next.rows, next.at);
     }
-    last = { ...next, pet: motion ?? last.pet };
-    publish(last);
+    if (timer) {
+      last = { ...next, pet: last.pet };
+      publish(last);
+      return;
+    }
+    publishBase(next.rows, false, next.at);
   }
 
-  return { send, get last() { return last; }, close() { clearTimeout(timer); } };
+  function configure(nextConfig) {
+    config = normalizePetConfig(nextConfig);
+    currentBaseKey = undefined;
+    currentBaseMotion = undefined;
+    clearRotation();
+    if (last && !blockingSpecial && !timer) publishBase(last.rows, true);
+  }
+
+  return {
+    send, configure, get last() { return last; },
+    close() { clearTimeout(timer); clearRotation(); }
+  };
 }
 
 module.exports = { frame, unavailable, petDisplay };

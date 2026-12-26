@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -25 45 45" width="500" height="500">
+  <defs>
+    <style>
+      .wdb-body { transform-origin: 7.5px 15px; animation: wdb-bob 3s infinite ease-in-out; }
+      .wdb-eyes { animation: wdb-look 3s infinite ease-in-out; }
+      .wdb-ar { transform-origin: 13px 10px; animation: wdb-scan 3s infinite ease-in-out; }
+      .wdb-bug { animation: wdb-crawl 0.6s infinite alternate steps(2); }
+      .wdb-blink { transform-origin: 7.5px 9px; animation: wdb-bl 4s infinite; }
+      @keyframes wdb-bl { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+      @keyframes wdb-bob { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.02, 0.97); } }
+      @keyframes wdb-look { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(1px); } }
+      @keyframes wdb-scan { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+      @keyframes wdb-crawl { from { transform: translateX(0); } to { transform: translateX(1px); } }
+    </style>
+  </defs>
+  <rect x="3" y="15" width="9" height="1" fill="#000" opacity="0.5"/>
+  <g class="wdb-bug">
+    <rect x="19" y="11" width="1" height="1" fill="#E53935"/>
+    <rect x="18" y="11" width="1" height="1" fill="#B71C1C"/>
+    <rect x="20" y="11" width="1" height="1" fill="#B71C1C"/>
+  </g>
+  <g class="wdb-body">
+    <g fill="#DE886D">
+      <rect x="3" y="13" width="1" height="2"/>
+      <rect x="5" y="13" width="1" height="2"/>
+      <rect x="9" y="13" width="1" height="2"/>
+      <rect x="11" y="13" width="1" height="2"/>
+      <rect x="2" y="6" width="11" height="7"/>
+      <rect x="0" y="9" width="2" height="2"/>
+      <g class="wdb-ar">
+        <rect x="13" y="9" width="2" height="2"/>
+        <rect x="15" y="10" width="2" height="1" fill="#8D6E63"/>
+        <rect x="18" y="10" width="3" height="3" fill="#B3E5FC" opacity="0.5"/>
+        <g fill="#607D8B">
+          <rect x="17" y="9" width="5" height="1"/>
+          <rect x="17" y="13" width="5" height="1"/>
+          <rect x="17" y="10" width="1" height="3"/>
+          <rect x="21" y="10" width="1" height="3"/>
+        </g>
+      </g>
+    </g>
+    <g class="wdb-eyes">
+      <g class="wdb-blink" fill="#000">
+        <rect x="4" y="8" width="1" height="2"/>
+        <rect x="10" y="8" width="1" height="2"/>
+      </g>
+    </g>
+  </g>
+</svg>

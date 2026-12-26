@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -25 45 45" width="500" height="500">
+  <defs>
+    <style>
+      .dz-body { transform-origin: 7.5px 15px; animation: dz-wob 1.6s infinite ease-in-out; }
+      .dz-shadow { animation: dz-sh 1.6s infinite ease-in-out; }
+      .dz-s1, .dz-s2, .dz-s3 { animation: dz-orbit 1.6s infinite linear; }
+      .dz-s2 { animation-delay: -0.53s; }
+      .dz-s3 { animation-delay: -1.07s; }
+      @keyframes dz-wob { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+      @keyframes dz-sh { 0%, 100% { transform: translateX(-1px); } 50% { transform: translateX(1px); } }
+      @keyframes dz-orbit { 0%, 100% { transform: translate(-7px, 0); } 25% { transform: translate(0, -2px); } 50% { transform: translate(7px, 0); } 75% { transform: translate(0, 2px); } }
+    </style>
+  </defs>
+  <rect class="dz-shadow" x="3" y="15" width="9" height="1" fill="#000" opacity="0.5"/>
+  <g class="dz-body">
+    <g fill="#DE886D">
+      <rect x="3" y="13" width="1" height="2"/>
+      <rect x="5" y="13" width="1" height="2"/>
+      <rect x="9" y="13" width="1" height="2"/>
+      <rect x="11" y="13" width="1" height="2"/>
+      <rect x="2" y="6" width="11" height="7"/>
+      <rect x="0" y="9" width="2" height="2"/>
+      <rect x="13" y="9" width="2" height="2"/>
+    </g>
+    <g fill="#000">
+      <rect x="3" y="8" width="1" height="1"/>
+      <rect x="5" y="8" width="1" height="1"/>
+      <rect x="4" y="9" width="1" height="1"/>
+      <rect x="3" y="10" width="1" height="1"/>
+      <rect x="5" y="10" width="1" height="1"/>
+      <rect x="9" y="8" width="1" height="1"/>
+      <rect x="11" y="8" width="1" height="1"/>
+      <rect x="10" y="9" width="1" height="1"/>
+      <rect x="9" y="10" width="1" height="1"/>
+      <rect x="11" y="10" width="1" height="1"/>
+    </g>
+  </g>
+  <g class="dz-s1" fill="#FFD54F">
+    <rect x="7" y="1" width="1" height="1"/>
+    <rect x="6" y="2" width="3" height="1"/>
+    <rect x="7" y="3" width="1" height="1"/>
+  </g>
+  <g class="dz-s2" fill="#FFD54F">
+    <rect x="7" y="1" width="1" height="1"/>
+    <rect x="6" y="2" width="3" height="1"/>
+    <rect x="7" y="3" width="1" height="1"/>
+  </g>
+  <g class="dz-s3" fill="#FFB300">
+    <rect x="7" y="1" width="1" height="1"/>
+    <rect x="6" y="2" width="3" height="1"/>
+    <rect x="7" y="3" width="1" height="1"/>
+  </g>
+</svg>
