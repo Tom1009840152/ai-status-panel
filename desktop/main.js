@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, screen, Menu, Tray, powerMonitor, dialog } = require('electron');
+const { app, screen, Menu, Tray, powerMonitor, dialog, nativeTheme } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { createPanel, makeIcon } = require('./window');
@@ -22,6 +22,20 @@ const prefsFile = path.join(userData, 'window.json');
 let win, tray, collector, prefs, mode, menu;
 let repositionTimer;
 let quitting = false;
+
+const themeLabels = { light: '白天', dark: '黑夜', system: '随系统' };
+const themeColors = { light: '#e9e9e1', dark: '#191b18' };
+function selectedTheme() { return ['light', 'dark', 'system'].includes(prefs?.theme) ? prefs.theme : 'system'; }
+function syncTheme() {
+  if (!win || win.isDestroyed()) return;
+  win.setBackgroundColor(themeColors[nativeTheme.shouldUseDarkColors ? 'dark' : 'light']);
+  win.webContents.send('panel:theme', { mode: selectedTheme(), dark: nativeTheme.shouldUseDarkColors });
+}
+function applyTheme(theme) {
+  prefs.theme = theme;
+  nativeTheme.themeSource = theme;
+  syncTheme();
+}
 
 function loadPreferences() {
   try { return preferences(JSON.parse(fs.readFileSync(prefsFile, 'utf8'))); }
@@ -51,6 +65,14 @@ function trayMenu() {
   return Menu.buildFromTemplate([
     { label: '显示状态屏', click: show },
     { id: 'fullscreen', label: '全屏显示 (F11)', type: 'checkbox', checked: mode.fullscreen(), click: mode.toggle },
+    { id: 'theme-menu', label: '显示主题', submenu: ['light', 'dark', 'system'].map(theme => ({
+      id: 'theme-' + theme, label: themeLabels[theme], type: 'radio',
+      checked: selectedTheme() === theme,
+      click() {
+        applyTheme(theme);
+        persist();
+      }
+    })) },
     brightnessMenu(Menu, detail => {
       if (!quitting && win && !win.isDestroyed()) {
         dialog.showMessageBox(win, { type: 'warning', title: '微雪屏亮度', message: '未能调节亮度',
@@ -73,8 +95,11 @@ async function start() {
     return app.exit(0);
   }
   prefs = loadPreferences();
+  nativeTheme.themeSource = selectedTheme();
+  nativeTheme.on('updated', syncTheme);
   const display = displayFor(screen.getAllDisplays(), screen.getPrimaryDisplay(), prefs);
   win = await createPanel(placement(display.workArea, prefs), prefs);
+  syncTheme();
   mode = displayMode(win, screen, prefs, persist);
   win.webContents.on('before-input-event', mode.onInput);
   win.on('moved', delayedPlacement);

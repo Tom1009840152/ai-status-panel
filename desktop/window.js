@@ -1,6 +1,6 @@
 'use strict';
 
-const { BrowserWindow, nativeImage } = require('electron');
+const { BrowserWindow, nativeImage, nativeTheme } = require('electron');
 const path = require('node:path');
 const { pinWindow } = require('./display-mode');
 
@@ -23,7 +23,8 @@ function makeIcon() {
 async function createPanel(bounds, prefs, test = false) {
   const win = new BrowserWindow({
     ...bounds, show: false, frame: false, resizable: false, maximizable: false, fullscreenable: true,
-    thickFrame: false, alwaysOnTop: prefs.pinned, backgroundColor: '#e9e9e1',
+    thickFrame: false, alwaysOnTop: prefs.pinned,
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#191b18' : '#e9e9e1',
     icon: makeIcon(), title: 'AI 状态屏', skipTaskbar: test,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'), partition: 'ink-readonly', offscreen: test,
